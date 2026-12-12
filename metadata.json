@@ -1,0 +1,6 @@
+{
+  "name": "Personal Digital Identity",
+  "description": "An editorial-style personal digital identity and architectural monograph exploring systems, infrastructure, design, and ongoing inquiry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
