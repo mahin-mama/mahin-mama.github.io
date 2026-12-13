@@ -155,7 +155,7 @@ export const Hero: React.FC<HeroProps> = ({ onScrollToExplore }) => {
       {/* Opening Hero Viewport Fold */}
       <div
         ref={foldRef}
-        className="relative min-h-[92svh] w-full flex flex-col justify-end overflow-hidden"
+        className="relative min-h-[min(92svh,880px)] w-full flex flex-col justify-end overflow-hidden"
       >
         {/* Abstract Swiss & Geometric Artwork Backdrop */}
         <div
