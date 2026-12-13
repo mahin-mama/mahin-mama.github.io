@@ -42,6 +42,52 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
         repeat: -1,
         ease: 'none',
       });
+
+      gsap.to('.ig-olive-ring', {
+        rotation: -360,
+        transformOrigin: '50% 50%',
+        duration: 28,
+        repeat: -1,
+        ease: 'none',
+      });
+
+      gsap.to('.ig-node-pulse', {
+        opacity: 0.38,
+        scale: 0.85,
+        transformOrigin: '50% 50%',
+        duration: 2.6,
+        stagger: 0.45,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+
+      gsap.to('.ig-burgundy-ring', {
+        scale: 1.12,
+        opacity: 0.35,
+        transformOrigin: '50% 50%',
+        duration: 3.2,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+
+      gsap.to('.ig-steel-core', {
+        opacity: 0.65,
+        duration: 2.4,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
+
+      gsap.to('.ig-dial-needle', {
+        rotation: 16,
+        transformOrigin: '0% 100%',
+        duration: 3.8,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
     }, ref);
 
     return () => ctx.revert();
@@ -59,6 +105,7 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           fill="none"
           role="img"
           aria-label={label}
+          shapeRendering="geometricPrecision"
           className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
         >
           <defs>
@@ -112,7 +159,20 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           ))}
 
           {/* Isometric Structural Arc & Measurement Ticks */}
-          <circle cx="164" cy="82" r="24" stroke="#B87950" strokeOpacity="0.55" strokeWidth="1" strokeDasharray="3 4" />
+          <g transform="translate(164, 82)">
+            <circle
+              cx="0"
+              cy="0"
+              r="24"
+              stroke="#B87950"
+              strokeOpacity="0.65"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              className="ig-olive-ring"
+            />
+            <circle cx="0" cy="0" r="3" fill="#B9BB9D" className="ig-node-pulse" />
+          </g>
+          <circle cx="314" cy="100" r="2.5" fill="#B87950" className="ig-node-pulse" />
           <rect x="44" y="42" width="64" height="44" stroke="#85866A" strokeOpacity="0.5" strokeWidth="0.9" />
           <line x1="44" y1="86" x2="108" y2="42" stroke="#85866A" strokeOpacity="0.5" strokeWidth="0.9" />
           <text x="44" y="328" fill="#B9BB9D" fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="2">
@@ -128,6 +188,7 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           fill="none"
           role="img"
           aria-label={label}
+          shapeRendering="geometricPrecision"
           className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
         >
           <rect width="480" height="360" fill="#1F161B" />
@@ -179,9 +240,11 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           />
 
           {/* Equilibrium Nodes & Typographic Numerals */}
-          <circle cx="238" cy="158" r="5" fill="#B87950" />
-          <circle cx="332" cy="110" r="18" stroke="#D6A3AE" strokeOpacity="0.55" strokeWidth="1" />
-          <circle cx="332" cy="110" r="4" fill="#F2EEE5" />
+          <circle cx="238" cy="158" r="5" fill="#B87950" className="ig-node-pulse" />
+          <g transform="translate(332, 110)">
+            <circle cx="0" cy="0" r="18" stroke="#D6A3AE" strokeOpacity="0.6" strokeWidth="1" className="ig-burgundy-ring" />
+            <circle cx="0" cy="0" r="4" fill="#F2EEE5" className="ig-node-pulse" />
+          </g>
 
           <text x="64" y="64" fill="#D6A3AE" fontFamily="Cormorant Garamond, serif" fontStyle="italic" fontSize="22">
             ∑ Equilibrium
@@ -199,6 +262,7 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           fill="none"
           role="img"
           aria-label={label}
+          shapeRendering="geometricPrecision"
           className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
         >
           <defs>
@@ -219,7 +283,16 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           <g transform="translate(240, 180)">
             <rect x="-56" y="-56" width="112" height="112" fill="#202D3B" stroke="#A2BFD9" strokeWidth="1.5" />
             <rect x="-36" y="-36" width="72" height="72" stroke="#5B7D9E" strokeWidth="1.1" />
-            <rect x="-16" y="-16" width="32" height="32" fill="#34475A" stroke="#F2EEE5" strokeWidth="1.2" />
+            <rect
+              x="-16"
+              y="-16"
+              width="32"
+              height="32"
+              fill="#34475A"
+              stroke="#F2EEE5"
+              strokeWidth="1.2"
+              className="ig-steel-core"
+            />
             {/* Pin Leads */}
             {[-40, -20, 0, 20, 40].map((offset) => (
               <React.Fragment key={offset}>
@@ -232,9 +305,9 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           </g>
 
           {/* Circuit Nodes */}
-          <circle cx="156" cy="96" r="3.5" fill="#F2EEE5" />
-          <circle cx="350" cy="180" r="4" fill="#B87950" />
-          <circle cx="360" cy="234" r="3.5" fill="#A2BFD9" />
+          <circle cx="156" cy="96" r="3.5" fill="#F2EEE5" className="ig-node-pulse" />
+          <circle cx="350" cy="180" r="4" fill="#B87950" className="ig-node-pulse" />
+          <circle cx="360" cy="234" r="3.5" fill="#A2BFD9" className="ig-node-pulse" />
           <text x="40" y="330" fill="#A2BFD9" fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="2">
             LOGIC · ARCHITECTURE 03
           </text>
@@ -248,6 +321,7 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
           fill="none"
           role="img"
           aria-label={label}
+          shapeRendering="geometricPrecision"
           className="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
         >
           <rect width="480" height="360" fill="#211814" />
@@ -303,7 +377,7 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
             strokeWidth="1.2"
             strokeDasharray="3 5"
           />
-          <line x1="384" y1="92" x2="416" y2="64" stroke="#B87950" strokeWidth="1.5" />
+          <line x1="384" y1="92" x2="416" y2="64" stroke="#B87950" strokeWidth="1.5" className="ig-dial-needle" />
 
           <text x="36" y="54" fill="#E0A984" fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="2">
             KINETIC · FORM 04

@@ -12,6 +12,15 @@ export function useActiveSection(sectionIds: SectionId[]): SectionId {
     if (elements.length === 0) return;
 
     const updateActive = () => {
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+
+      if (atBottom) {
+        setActiveSection(sectionIds[sectionIds.length - 1] ?? 'contact');
+        return;
+      }
+
       const viewportMarker = window.scrollY + window.innerHeight * 0.35;
       let current: SectionId = sectionIds[0] ?? 'hero';
 

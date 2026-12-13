@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'motion/react';
 import { SITE_CONTENT, type InterestAccent, type InterestItem } from '../data/content';
+import { GSAP_EASE, MOTION_DURATION, MOTION_EASE } from '../data/motion';
 import { InterestGraphic } from './graphics/InterestGraphic';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -68,14 +69,19 @@ interface InterestCardProps {
 const InterestCard: React.FC<InterestCardProps> = ({ item, className = '' }) => {
   const [expanded, setExpanded] = useState(false);
   const theme = ACCENT_THEME[item.accent];
+  const panelId = `interest-panel-${item.id}`;
 
   return (
     <article
-      className={`interest-card group flex flex-col rounded-[2px] p-5 sm:p-6 lg:p-7 transition-colors duration-300 ${theme.surface} ${className}`}
+      className={`interest-card group flex flex-col rounded-[2px] p-5 sm:p-6 lg:p-7 transition-all duration-300 focus-within:border-[#F2EEE5]/50 ${theme.surface} ${className}`}
     >
       {/* Top Accent Bar */}
       <div className="flex items-center justify-between mb-5">
-        <div className={`h-[3px] w-14 transition-all duration-300 group-hover:w-24 ${theme.topRule}`} />
+        <div
+          className={`h-[3px] transition-all duration-300 ${
+            expanded ? 'w-24' : 'w-14 group-hover:w-24'
+          } ${theme.topRule}`}
+        />
         <span className={`font-mono text-xs tabular-nums ${theme.labelText}`}>
           {item.index}
         </span>
@@ -111,36 +117,75 @@ const InterestCard: React.FC<InterestCardProps> = ({ item, className = '' }) => 
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
-            className={`inline-flex items-center min-h-[40px] px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] transition-colors ${theme.buttonStyle}`}
+            aria-controls={panelId}
+            className={`inline-flex items-center justify-between gap-3 min-h-[44px] px-4 py-2.5 font-mono text-xs uppercase tracking-[0.12em] transition-colors duration-200 touch-manipulation cursor-pointer ${theme.buttonStyle}`}
           >
-            {expanded
-              ? SITE_CONTENT.microcopy.collapseInterest
-              : SITE_CONTENT.microcopy.exploreInterest}
+            <span>
+              {expanded
+                ? SITE_CONTENT.microcopy.collapseInterest
+                : SITE_CONTENT.microcopy.exploreInterest}
+            </span>
           </button>
 
           <AnimatePresence initial={false}>
             {expanded && (
               <motion.div
+                id={panelId}
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASE }}
                 className="overflow-hidden"
               >
                 <div className={`pt-4 mt-4 border-t space-y-4 ${theme.topicBorder}`}>
                   <div className="space-y-3 font-sans text-sm leading-relaxed text-[#F2EEE5]/90 max-w-[54ch]">
                     {item.longDescription.map((paragraph, i) => (
-                      <p key={i}>{paragraph}</p>
+                      <motion.p
+                        key={i}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: MOTION_DURATION.base,
+                          delay: 0.06 + i * 0.05,
+                          ease: MOTION_EASE,
+                        }}
+                      >
+                        {paragraph}
+                      </motion.p>
                     ))}
                   </div>
 
                   <div className="pt-1">
-                    <p className={`font-mono text-[11px] uppercase tracking-[0.12em] mb-1.5 ${theme.labelText}`}>
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.28, delay: 0.14 }}
+                      className={`font-mono text-[11px] uppercase tracking-[0.12em] mb-2 ${theme.labelText}`}
+                    >
                       Related topics
-                    </p>
-                    <p className="font-sans text-xs md:text-[13px] leading-relaxed text-[#C9C2B5]">
-                      {item.relatedTopics.join(' · ')}
-                    </p>
+                    </motion.p>
+                    <ul className="flex flex-wrap gap-x-2 gap-y-1.5 font-sans text-xs md:text-[13px] leading-relaxed text-[#C9C2B5]">
+                      {item.relatedTopics.map((topic, idx) => (
+                        <motion.li
+                          key={topic}
+                          initial={{ opacity: 0, y: 5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.28,
+                            delay: 0.16 + idx * 0.04,
+                            ease: MOTION_EASE,
+                          }}
+                          className="inline-flex items-center gap-2"
+                        >
+                          <span>{topic}</span>
+                          {idx < item.relatedTopics.length - 1 && (
+                            <span aria-hidden="true" className="text-[#C9C2B5]/45">
+                              ·
+                            </span>
+                          )}
+                        </motion.li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               </motion.div>
@@ -163,8 +208,8 @@ export const Interests: React.FC = () => {
       gsap.from('.interests-header', {
         y: 22,
         opacity: 0,
-        duration: 0.75,
-        ease: 'power3.out',
+        duration: MOTION_DURATION.reveal,
+        ease: GSAP_EASE.reveal,
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -179,7 +224,7 @@ export const Interests: React.FC = () => {
           y: 26,
           opacity: 0,
           duration: 0.85,
-          ease: 'power3.out',
+          ease: GSAP_EASE.reveal,
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: card,

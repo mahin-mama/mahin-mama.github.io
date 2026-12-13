@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <rect width="64" height="64" fill="#171C25" />
-  <rect x="10" y="10" width="44" height="44" stroke="#C9C2B5" stroke-width="1.25" stroke-opacity="0.45" />
-  <path d="M18 44V20L32 34L46 20V44" stroke="#F2EEE5" stroke-width="2" />
-  <line x1="16" y1="47" x2="48" y2="47" stroke="#B87950" stroke-width="2" />
+  <rect x="6" y="6" width="52" height="52" stroke="#34475A" stroke-width="1.2" />
+  <rect x="10" y="10" width="44" height="44" stroke="#794B55" stroke-opacity="0.7" stroke-width="0.9" />
+  <!-- Minimalist Serif M. Monogram -->
+  <path
+    d="M16 44V20H21.2L30.5 36.2L39.8 20H45V44H40.8V26.8L31.8 42.4H29.2L20.2 26.8V44H16Z"
+    fill="#F2EEE5"
+  />
+  <!-- Hairline Serif Feet -->
+  <line x1="13.5" y1="20" x2="22" y2="20" stroke="#F2EEE5" stroke-width="1.5" />
+  <line x1="13.5" y1="44" x2="22.5" y2="44" stroke="#F2EEE5" stroke-width="1.5" />
+  <line x1="39" y1="20" x2="47.5" y2="20" stroke="#F2EEE5" stroke-width="1.5" />
+  <line x1="38.5" y1="44" x2="47.5" y2="44" stroke="#F2EEE5" stroke-width="1.5" />
+  <!-- Burnished Copper Monogram Period -->
+  <circle cx="50.5" cy="41.5" r="2.7" fill="#B87950" />
 </svg>

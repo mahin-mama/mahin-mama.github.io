@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <pattern id="og-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#34475A" stroke-width="0.8" stroke-opacity="0.32" />
+    </pattern>
+    <radialGradient id="og-glow" cx="78%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#34475A" stop-opacity="0.4" />
+      <stop offset="60%" stop-color="#794B55" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#171C25" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="#171C25" />
+  <rect width="1200" height="630" fill="url(#og-grid)" />
+  <rect width="1200" height="630" fill="url(#og-glow)" />
+
+  <!-- Architectural Outer Frame -->
+  <rect x="44" y="44" width="1112" height="542" stroke="#C9C2B5" stroke-opacity="0.22" stroke-width="1" />
+  <line x1="44" y1="132" x2="1156" y2="132" stroke="#C9C2B5" stroke-opacity="0.14" stroke-width="1" />
+  <line x1="44" y1="498" x2="1156" y2="498" stroke="#C9C2B5" stroke-opacity="0.14" stroke-width="1" />
+
+  <!-- Top Header -->
+  <line x1="88" y1="88" x2="124" y2="88" stroke="#B87950" stroke-width="2" />
+  <text x="142" y="93" fill="#D99F79" font-family="monospace" font-size="15" letter-spacing="3.5">A PERSONAL SPACE · 2026</text>
+  <text x="1112" y="93" text-anchor="end" fill="#C9C2B5" font-family="monospace" font-size="14" letter-spacing="2">MAHIN-MAMA.GITHUB.IO</text>
+
+  <!-- Left Editorial Typography -->
+  <text x="88" y="294" fill="#F2EEE5" font-family="Georgia, 'Times New Roman', serif" font-size="68">Md. Ibtisum Mahin.</text>
+  <text x="88" y="356" fill="#C9C2B5" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="33">Curiosity, without boundaries.</text>
+  <line x1="88" y1="392" x2="176" y2="392" stroke="#794B55" stroke-width="2" />
+  <text x="88" y="432" fill="#C9C2B5" fill-opacity="0.85" font-family="sans-serif" font-size="19">Exploring ideas, understanding systems and discovering what's possible.</text>
+
+  <!-- Right Geometric Orbital Artwork -->
+  <g transform="translate(945, 315)">
+    <circle cx="0" cy="0" r="142" stroke="#C9C2B5" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="5 8" />
+    <circle cx="0" cy="0" r="112" stroke="#B87950" stroke-opacity="0.65" stroke-width="1.4" stroke-dasharray="110 55 30 55" />
+    <circle cx="0" cy="0" r="82" stroke="#794B55" stroke-opacity="0.8" stroke-width="1.5" />
+    <polygon points="0,-64 55,-32 55,32 0,64 -55,32 -55,-32" stroke="#F2EEE5" stroke-opacity="0.65" stroke-width="1.2" fill="#34475A" fill-opacity="0.2" />
+    <line x1="0" y1="-64" x2="0" y2="64" stroke="#B87950" stroke-width="1.2" />
+    <rect x="-100" y="-100" width="66" height="66" stroke="#85866A" stroke-opacity="0.65" stroke-width="1.1" />
+    <circle cx="112" cy="0" r="4.5" fill="#B87950" />
+    <circle cx="-112" cy="0" r="3" fill="#F2EEE5" />
+  </g>
+
+  <!-- Footer Disciplines Strip -->
+  <text x="88" y="550" fill="#B9BB9D" font-family="monospace" font-size="14" letter-spacing="2.2">ENGINEERING</text>
+  <text x="235" y="550" fill="#C9C2B5" fill-opacity="0.4" font-family="monospace" font-size="14">·</text>
+  <text x="260" y="550" fill="#D6A3AE" font-family="monospace" font-size="14" letter-spacing="2.2">ECONOMICS</text>
+  <text x="382" y="550" fill="#C9C2B5" fill-opacity="0.4" font-family="monospace" font-size="14">·</text>
+  <text x="407" y="550" fill="#A2BFD9" font-family="monospace" font-size="14" letter-spacing="2.2">TECHNOLOGY</text>
+  <text x="542" y="550" fill="#C9C2B5" fill-opacity="0.4" font-family="monospace" font-size="14">·</text>
+  <text x="567" y="550" fill="#E0A984" font-family="monospace" font-size="14" letter-spacing="2.2">AUTOMOBILES &amp; DESIGN</text>
+</svg>

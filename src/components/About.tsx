@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SITE_CONTENT } from '../data/content';
+import { GSAP_EASE, MOTION_DURATION } from '../data/motion';
 import { AboutMonogram } from './graphics/AboutMonogram';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -17,9 +18,9 @@ export const About: React.FC = () => {
       gsap.from('.about-reveal', {
         y: 22,
         opacity: 0,
-        duration: 0.75,
+        duration: MOTION_DURATION.reveal,
         stagger: 0.09,
-        ease: 'power3.out',
+        ease: GSAP_EASE.reveal,
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -27,6 +28,23 @@ export const About: React.FC = () => {
           once: true,
         },
       });
+
+      if (window.innerWidth >= 1024) {
+        gsap.fromTo(
+          '.about-parallax-figure',
+          { y: 18 },
+          {
+            y: -18,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -72,7 +90,7 @@ export const About: React.FC = () => {
           </div>
 
           {/* Right Column: Typographic Monogram & Connecting Line Artwork */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 about-parallax-figure">
             <figure className="about-reveal bg-[#E8E2D6] border border-[#C9C2B5] border-t-2 border-t-[#85866A] p-4 sm:p-6">
               <AboutMonogram />
               <figcaption className="mt-4 pt-3 border-t border-[#C9C2B5] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-[#794B55]">

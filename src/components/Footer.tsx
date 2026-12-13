@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({ onBackToTop }) => {
             <button
               type="button"
               onClick={onBackToTop}
-              className="inline-flex items-center min-h-[40px] px-2 -mx-2 md:mx-0 font-mono text-xs uppercase tracking-[0.12em] text-[#D99F79] hover:text-[#F2EEE5] transition-colors"
+              className="inline-flex items-center min-h-[44px] px-2 -mx-2 md:mx-0 font-mono text-xs uppercase tracking-[0.12em] text-[#D99F79] hover:text-[#F2EEE5] transition-colors cursor-pointer touch-manipulation"
             >
               {SITE_CONTENT.microcopy.backToTop}
             </button>

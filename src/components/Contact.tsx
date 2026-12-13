@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
 import { SITE_CONTENT, type ContactChannel } from '../data/content';
+import { GSAP_EASE, MOTION_DURATION } from '../data/motion';
 import { ContactOrbital } from './graphics/ContactOrbital';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -26,9 +27,9 @@ export const Contact: React.FC = () => {
       gsap.from('.contact-reveal', {
         y: 20,
         opacity: 0,
-        duration: 0.75,
+        duration: MOTION_DURATION.reveal,
         stagger: 0.08,
-        ease: 'power3.out',
+        ease: GSAP_EASE.reveal,
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -36,20 +37,60 @@ export const Contact: React.FC = () => {
           once: true,
         },
       });
+
+      if (window.innerWidth >= 1024) {
+        gsap.fromTo(
+          '.contact-orbital-parallax',
+          { y: 14 },
+          {
+            y: -14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
   }, []);
 
   const handleCopy = async (id: string, value: string) => {
+    let succeeded = false;
     try {
-      await navigator.clipboard.writeText(value);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        succeeded = true;
+      }
+    } catch {
+      succeeded = false;
+    }
+
+    if (!succeeded) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = value;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        succeeded = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        succeeded = false;
+      }
+    }
+
+    if (succeeded) {
       setCopiedId(id);
       window.setTimeout(() => {
         setCopiedId((prev) => (prev === id ? null : prev));
       }, 2200);
-    } catch {
-      // Clipboard access unavailable in restricted contexts.
     }
   };
 
@@ -89,7 +130,9 @@ export const Contact: React.FC = () => {
             <div aria-hidden="true" className="contact-reveal w-20 h-[1.5px] bg-[#B87950] my-6" />
 
             <div className="contact-reveal flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-8">
-              <ContactOrbital />
+              <div className="contact-orbital-parallax">
+                <ContactOrbital />
+              </div>
               <div className="space-y-6">
                 <p className="font-sans text-[15px] md:text-base leading-relaxed text-[#34475A] max-w-[34ch]">
                   {SITE_CONTENT.contact.description}
@@ -98,7 +141,7 @@ export const Contact: React.FC = () => {
                 {primaryEmailChannel && primaryEmailChannel.href ? (
                   <a
                     href={primaryEmailChannel.href}
-                    className="inline-flex items-center min-h-[42px] px-5 py-2.5 bg-[#794B55] text-[#F2EEE5] font-mono text-xs uppercase tracking-[0.12em] hover:bg-[#B87950] transition-colors"
+                    className="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-[#794B55] text-[#F2EEE5] font-mono text-xs uppercase tracking-[0.12em] hover:bg-[#B87950] hover:text-[#171C25] transition-colors duration-300"
                   >
                     {SITE_CONTENT.microcopy.contactCta}
                   </a>
@@ -110,7 +153,7 @@ export const Contact: React.FC = () => {
                         prev === 'email' ? null : 'email'
                       )
                     }
-                    className="inline-flex items-center min-h-[42px] px-5 py-2.5 bg-[#794B55] text-[#F2EEE5] font-mono text-xs uppercase tracking-[0.12em] hover:bg-[#B87950] transition-colors"
+                    className="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-[#794B55] text-[#F2EEE5] font-mono text-xs uppercase tracking-[0.12em] hover:bg-[#B87950] hover:text-[#171C25] transition-colors duration-300"
                   >
                     {SITE_CONTENT.microcopy.contactCta}
                   </button>
@@ -121,7 +164,11 @@ export const Contact: React.FC = () => {
 
           {/* Right Column: Minimal Correspondence Panel */}
           <div className="lg:col-span-6">
-            <div className="contact-reveal bg-[#E8E2D6] border border-[#C9C2B5] border-t-2 border-t-[#34475A] p-6 sm:p-8">
+            <div className="contact-reveal bg-[#E8E2D6] border border-[#C9C2B5] border-t-2 border-t-[#34475A] p-5 sm:p-8">
+              <div role="status" aria-live="polite" className="sr-only">
+                {copiedId ? 'Email address copied to clipboard.' : ''}
+              </div>
+
               <ul className="divide-y divide-[#C9C2B5]">
                 {SITE_CONTENT.contact.channels.map((item) => {
                   const isEmail = item.actionType === 'email';
@@ -132,10 +179,15 @@ export const Contact: React.FC = () => {
 
                   return (
                     <li key={item.id} className="py-5 first:pt-1 last:pb-1 group">
-                      <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center justify-between gap-3 sm:gap-4">
                         <div className="min-w-0">
-                          <p className={`font-mono text-[11px] uppercase tracking-[0.12em] mb-1 ${labelColor}`}>
-                            {item.label}
+                          <p className={`font-mono text-[11px] uppercase tracking-[0.12em] mb-1 flex items-center gap-2 ${labelColor}`}>
+                            <span>{item.label}</span>
+                            {!isEmail && isConfigured && (
+                              <span className="text-[#34475A]/75 text-[10px] tracking-[0.08em]">
+                                · EXTERNAL
+                              </span>
+                            )}
                           </p>
 
                           {isConfigured ? (
@@ -143,7 +195,12 @@ export const Contact: React.FC = () => {
                               href={item.href}
                               target={isEmail ? undefined : '_blank'}
                               rel={isEmail ? undefined : 'noopener noreferrer'}
-                              className="inline-flex items-center gap-2 font-serif text-2xl md:text-[1.75rem] text-[#171C25] hover:text-[#B87950] transition-colors break-all"
+                              aria-label={
+                                isEmail
+                                  ? `Send email to ${item.displayValue}`
+                                  : `${item.displayValue} (${item.label}, opens in a new tab)`
+                              }
+                              className="inline-flex items-center gap-2 font-serif text-xl sm:text-2xl md:text-[1.75rem] text-[#171C25] hover:text-[#B87950] transition-colors duration-200 break-all py-0.5"
                             >
                               <span>{item.displayValue}</span>
                             </a>
@@ -151,7 +208,7 @@ export const Contact: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleChannelClick(item)}
-                              className="text-left font-serif italic text-2xl md:text-[1.75rem] text-[#171C25]/75 hover:text-[#B87950] transition-colors"
+                              className="text-left font-serif italic text-xl sm:text-2xl md:text-[1.75rem] text-[#171C25]/75 hover:text-[#B87950] transition-colors duration-200"
                             >
                               {item.displayValue}
                             </button>
@@ -163,17 +220,21 @@ export const Contact: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleCopy(item.id, item.displayValue)}
-                              aria-label={`Copy ${item.displayValue}`}
-                              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-[#C9C2B5] bg-[#F2EEE5]/60 font-mono text-xs text-[#171C25] hover:border-[#794B55] hover:text-[#794B55] transition-colors"
+                              aria-label={
+                                isCopied
+                                  ? `${item.displayValue} copied to clipboard`
+                                  : `Copy email address ${item.displayValue}`
+                              }
+                              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 border border-[#C9C2B5] bg-[#F2EEE5]/70 font-mono text-xs text-[#171C25] hover:border-[#794B55] hover:text-[#794B55] transition-colors duration-200 touch-manipulation cursor-pointer"
                             >
                               {isCopied ? (
                                 <>
-                                  <Check size={13} strokeWidth={1.75} className="text-[#85866A]" />
+                                  <Check size={14} strokeWidth={1.75} className="text-[#4B5335]" aria-hidden="true" />
                                   <span>Copied</span>
                                 </>
                               ) : (
                                 <>
-                                  <Copy size={13} strokeWidth={1.5} />
+                                  <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
                                   <span className="hidden sm:inline">Copy</span>
                                 </>
                               )}
@@ -185,15 +246,20 @@ export const Contact: React.FC = () => {
                               href={item.href}
                               target={isEmail ? undefined : '_blank'}
                               rel={isEmail ? undefined : 'noopener noreferrer'}
-                              aria-label={`Open ${item.label}`}
-                              className="inline-flex items-center justify-center w-10 h-10 border border-[#C9C2B5] bg-[#F2EEE5]/60 text-[#171C25] group-hover:border-[#B87950] group-hover:bg-[#B87950] group-hover:text-[#F2EEE5] transition-colors"
+                              aria-label={
+                                isEmail
+                                  ? `Compose email to ${item.displayValue}`
+                                  : `Open ${item.label} in a new tab`
+                              }
+                              className="inline-flex items-center justify-center w-11 h-11 border border-[#C9C2B5] bg-[#F2EEE5]/70 text-[#171C25] hover:border-[#B87950] hover:bg-[#B87950] hover:text-[#171C25] group-hover:border-[#B87950] group-hover:bg-[#B87950] group-hover:text-[#171C25] transition-colors duration-200 touch-manipulation"
                             >
                               {isEmail ? (
-                                <Mail size={16} strokeWidth={1.5} />
+                                <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
                               ) : (
                                 <ArrowUpRight
                                   size={16}
                                   strokeWidth={1.5}
+                                  aria-hidden="true"
                                   className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                                 />
                               )}
@@ -204,12 +270,12 @@ export const Contact: React.FC = () => {
                               onClick={() => handleChannelClick(item)}
                               aria-label={`Configure ${item.label}`}
                               aria-expanded={isShowingNote}
-                              className="inline-flex items-center justify-center w-10 h-10 border border-[#C9C2B5] text-[#34475A] hover:border-[#794B55] hover:text-[#794B55] transition-colors"
+                              className="inline-flex items-center justify-center w-11 h-11 border border-[#C9C2B5] text-[#34475A] hover:border-[#794B55] hover:text-[#794B55] transition-colors touch-manipulation"
                             >
                               {isEmail ? (
-                                <Mail size={16} strokeWidth={1.5} />
+                                <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
                               ) : (
-                                <ArrowUpRight size={16} strokeWidth={1.5} />
+                                <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
                               )}
                             </button>
                           )}

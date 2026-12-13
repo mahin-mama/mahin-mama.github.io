@@ -56,6 +56,18 @@ export const HeroComposition: React.FC = () => {
         yoyo: true,
         ease: 'sine.inOut',
       });
+
+      // Restrained breathing pulse on geometric particle nodes
+      gsap.to('.hero-node', {
+        opacity: 0.35,
+        scale: 0.86,
+        transformOrigin: '50% 50%',
+        duration: 3.2,
+        stagger: { each: 0.55, from: 'random' },
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      });
     }, containerRef);
 
     return () => ctx.revert();
@@ -72,6 +84,7 @@ export const HeroComposition: React.FC = () => {
         viewBox="0 0 1200 760"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
+        shapeRendering="geometricPrecision"
         className="w-full h-full"
       >
         <defs>
@@ -128,111 +141,115 @@ export const HeroComposition: React.FC = () => {
 
         {/* Right-Hand Primary Abstract Geometric Sculpture */}
         <g transform="translate(820, 340)">
-          {/* Outer Rotating Dashed Ring */}
-          <circle
-            cx="0"
-            cy="0"
-            r="265"
-            stroke="#C9C2B5"
-            strokeOpacity="0.2"
-            strokeWidth="1"
-            strokeDasharray="6 10"
-            className="hero-orbit-cw"
-          />
-
-          {/* Secondary Counter-Rotating Copper Arc Ring */}
-          <g className="hero-orbit-ccw">
+          <g className="hero-pointer-deep">
+            {/* Outer Rotating Dashed Ring */}
             <circle
               cx="0"
               cy="0"
-              r="210"
-              stroke="#B87950"
-              strokeOpacity="0.48"
-              strokeWidth="1.25"
-              strokeDasharray="190 95 45 95"
-            />
-            <circle cx="210" cy="0" r="4" fill="#B87950" />
-            <circle cx="-210" cy="0" r="3" fill="#C9C2B5" fillOpacity="0.65" />
-          </g>
-
-          {/* Inner Burgundy Structural Circle */}
-          <circle
-            cx="0"
-            cy="0"
-            r="148"
-            stroke="#794B55"
-            strokeOpacity="0.72"
-            strokeWidth="1.4"
-            className="hero-draw"
-          />
-
-          {/* Abstract Isometric Wireframe Prism */}
-          <g className="hero-float-a">
-            <polygon
-              points="0,-106 92,-53 92,53 0,106 -92,53 -92,-53"
-              stroke="#F2EEE5"
-              strokeOpacity="0.55"
-              strokeWidth="1.2"
-              fill="#34475A"
-              fillOpacity="0.14"
-              className="hero-draw"
-            />
-            <line
-              x1="0"
-              y1="-106"
-              x2="0"
-              y2="106"
-              stroke="#B87950"
-              strokeOpacity="0.75"
-              strokeWidth="1.1"
-              className="hero-draw"
-            />
-            <line
-              x1="-92"
-              y1="-53"
-              x2="92"
-              y2="53"
+              r="265"
               stroke="#C9C2B5"
-              strokeOpacity="0.35"
-              strokeWidth="0.9"
-              className="hero-draw"
+              strokeOpacity="0.2"
+              strokeWidth="1"
+              strokeDasharray="6 10"
+              className="hero-orbit-cw"
             />
-            <line
-              x1="92"
-              y1="-53"
-              x2="-92"
-              y2="53"
-              stroke="#C9C2B5"
-              strokeOpacity="0.35"
-              strokeWidth="0.9"
-              className="hero-draw"
-            />
+
+            {/* Secondary Counter-Rotating Copper Arc Ring */}
+            <g className="hero-orbit-ccw">
+              <circle
+                cx="0"
+                cy="0"
+                r="210"
+                stroke="#B87950"
+                strokeOpacity="0.48"
+                strokeWidth="1.25"
+                strokeDasharray="190 95 45 95"
+              />
+              <circle cx="210" cy="0" r="4" fill="#B87950" />
+              <circle cx="-210" cy="0" r="3" fill="#C9C2B5" fillOpacity="0.65" />
+            </g>
           </g>
 
-          {/* Floating Offset Geometric Frame */}
-          <g className="hero-float-b">
-            <rect
-              x="-178"
-              y="-178"
-              width="124"
-              height="124"
-              stroke="#85866A"
-              strokeOpacity="0.55"
-              strokeWidth="1.1"
+          <g className="hero-pointer-layer">
+            {/* Inner Burgundy Structural Circle */}
+            <circle
+              cx="0"
+              cy="0"
+              r="148"
+              stroke="#794B55"
+              strokeOpacity="0.72"
+              strokeWidth="1.4"
               className="hero-draw"
             />
-            <circle cx="-116" cy="-116" r="18" stroke="#B87950" strokeOpacity="0.7" strokeWidth="1" />
-          </g>
 
-          {/* Minimalist Geometric Particle Nodes */}
-          <circle cx="-240" cy="115" r="2.5" fill="#85866A" fillOpacity="0.8" />
-          <circle cx="170" cy="-185" r="2.5" fill="#B87950" fillOpacity="0.85" />
-          <rect x="148" y="136" width="6" height="6" stroke="#C9C2B5" strokeOpacity="0.6" strokeWidth="1" />
-          <circle cx="-68" cy="232" r="2" fill="#F2EEE5" fillOpacity="0.55" />
+            {/* Abstract Isometric Wireframe Prism */}
+            <g className="hero-float-a">
+              <polygon
+                points="0,-106 92,-53 92,53 0,106 -92,53 -92,-53"
+                stroke="#F2EEE5"
+                strokeOpacity="0.55"
+                strokeWidth="1.2"
+                fill="#34475A"
+                fillOpacity="0.14"
+                className="hero-draw"
+              />
+              <line
+                x1="0"
+                y1="-106"
+                x2="0"
+                y2="106"
+                stroke="#B87950"
+                strokeOpacity="0.75"
+                strokeWidth="1.1"
+                className="hero-draw"
+              />
+              <line
+                x1="-92"
+                y1="-53"
+                x2="92"
+                y2="53"
+                stroke="#C9C2B5"
+                strokeOpacity="0.35"
+                strokeWidth="0.9"
+                className="hero-draw"
+              />
+              <line
+                x1="92"
+                y1="-53"
+                x2="-92"
+                y2="53"
+                stroke="#C9C2B5"
+                strokeOpacity="0.35"
+                strokeWidth="0.9"
+                className="hero-draw"
+              />
+            </g>
+
+            {/* Floating Offset Geometric Frame */}
+            <g className="hero-float-b">
+              <rect
+                x="-178"
+                y="-178"
+                width="124"
+                height="124"
+                stroke="#85866A"
+                strokeOpacity="0.55"
+                strokeWidth="1.1"
+                className="hero-draw"
+              />
+              <circle cx="-116" cy="-116" r="18" stroke="#B87950" strokeOpacity="0.7" strokeWidth="1" />
+            </g>
+
+            {/* Minimalist Geometric Particle Nodes */}
+            <circle cx="-240" cy="115" r="2.5" fill="#85866A" fillOpacity="0.85" className="hero-node" />
+            <circle cx="170" cy="-185" r="2.5" fill="#B87950" fillOpacity="0.9" className="hero-node" />
+            <rect x="148" y="136" width="6" height="6" stroke="#C9C2B5" strokeOpacity="0.7" strokeWidth="1" className="hero-node" />
+            <circle cx="-68" cy="232" r="2" fill="#F2EEE5" fillOpacity="0.65" className="hero-node" />
+          </g>
         </g>
 
         {/* Left Counter-Balance Geometric Hairlines */}
-        <g transform="translate(150, 210)" opacity="0.65">
+        <g transform="translate(150, 210)" opacity="0.65" className="hero-pointer-deep">
           <circle cx="0" cy="0" r="68" stroke="#34475A" strokeWidth="1" className="hero-draw" />
           <line x1="-90" y1="0" x2="90" y2="0" stroke="#794B55" strokeOpacity="0.6" strokeWidth="0.9" />
           <line x1="0" y1="-90" x2="0" y2="90" stroke="#34475A" strokeWidth="0.9" />
