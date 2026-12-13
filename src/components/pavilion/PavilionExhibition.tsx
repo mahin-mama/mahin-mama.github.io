@@ -41,7 +41,9 @@ const LIGHTING_LABELS: { id: MansionLightingPresetId; label: string }[] = [
 
 export const PavilionExhibition: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const [isCanvasVisible, setIsCanvasVisible] = useState(true);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const [activeView, setActiveView] = useState<MansionCameraPresetId>('aerial');
@@ -49,6 +51,7 @@ export const PavilionExhibition: React.FC = () => {
   const [lightingPreset, setLightingPreset] = useState<MansionLightingPresetId>('afternoon');
   const [poolRipplesActive, setPoolRipplesActive] = useState(true);
   const [explodeTarget, setExplodeTarget] = useState<number>(0);
+  const [rotationDeg, setRotationDeg] = useState<number>(0);
   const [selectedZoneId, setSelectedZoneId] = useState<PavilionLayerId | null>(null);
   const [showLabels, setShowLabels] = useState(false);
   const [hudCollapsed, setHudCollapsed] = useState(false);
@@ -65,21 +68,50 @@ export const PavilionExhibition: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const el = sectionRef.current;
+    const el = stageRef.current ?? sectionRef.current;
     if (!el) return;
 
-    const observer = new IntersectionObserver(
+    let idleHandle: number | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+
+    const loadObserver = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setShouldLoad3D(true);
-          observer.disconnect();
+          loadObserver.disconnect();
+          const triggerLoad = () => setShouldLoad3D(true);
+          if (typeof window.requestIdleCallback === 'function') {
+            idleHandle = window.requestIdleCallback(triggerLoad, { timeout: 140 });
+          } else {
+            timeoutHandle = setTimeout(triggerLoad, 0);
+          }
         }
       },
-      { rootMargin: '260px 0px' }
+      { rootMargin: '80px 0px' }
     );
 
-    observer.observe(el);
-    return () => observer.disconnect();
+    const visObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsCanvasVisible(entry.isIntersecting);
+        }
+      },
+      { rootMargin: '140px 0px' }
+    );
+
+    loadObserver.observe(el);
+    visObserver.observe(el);
+
+    return () => {
+      loadObserver.disconnect();
+      visObserver.disconnect();
+      if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -132,6 +164,7 @@ export const PavilionExhibition: React.FC = () => {
     if (viewId === 'interior') {
       setActiveRoom('foyer');
       setExplodeTarget(0);
+      setRotationDeg(0);
     }
     setCameraRequest((prev) => ({
       position: preset.position,
@@ -146,6 +179,7 @@ export const PavilionExhibition: React.FC = () => {
     setActiveView('interior');
     setActiveRoom(roomId);
     setExplodeTarget(0);
+    setRotationDeg(0);
     setCameraRequest((prev) => ({
       position: room.position,
       target: room.target,
@@ -182,6 +216,7 @@ export const PavilionExhibition: React.FC = () => {
 
   const handleResetView = useCallback(() => {
     setExplodeTarget(0);
+    setRotationDeg(0);
     setCameraRequest((prev) => ({
       position: currentPreset.position,
       target: currentPreset.target,
@@ -239,7 +274,7 @@ export const PavilionExhibition: React.FC = () => {
         </div>
 
         {/* Dedicated 3D Architectural Stage */}
-        <div className="pavilion-reveal border border-[#34475A]/80 bg-[#141922] overflow-hidden">
+        <div ref={stageRef} className="pavilion-reveal border border-[#34475A]/80 bg-[#141922] overflow-hidden">
           <div className="relative h-[480px] sm:h-[540px] md:h-[600px] lg:h-[640px] w-full">
             {/* Minimal Top-Left Estate Spec Label */}
             <div className="pointer-events-none absolute top-4 left-4 sm:top-5 sm:left-6 z-20 flex flex-col gap-1 bg-[#171C25]/88 border border-[#F2EEE5]/15 px-3 py-2">
@@ -284,8 +319,10 @@ export const PavilionExhibition: React.FC = () => {
                   lightingPreset={lightingPreset}
                   poolRipplesActive={poolRipplesActive}
                   explodeTarget={explodeTarget}
+                  rotationDeg={rotationDeg}
                   selectedZoneId={selectedZoneId}
                   showLabels={showLabels}
+                  isVisible={isCanvasVisible}
                   onSelectZone={setSelectedZoneId}
                   onTogglePoolRipples={handleTogglePoolRipples}
                   onWebGLUnavailable={handleWebGLUnavailable}
@@ -454,9 +491,9 @@ export const PavilionExhibition: React.FC = () => {
             )}
           </div>
 
-          {/* Interior Walkthrough Tour & Exploded Layer Slider Strip Below Viewport */}
+          {/* Interior Walkthrough Tour, 360° Rotation & Exploded Separation Strip Below Viewport */}
           {!webglUnavailable && (
-            <div className="border-t border-[#34475A]/75 bg-[#171C25] px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="border-t border-[#34475A]/75 bg-[#171C25] px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#D99F79] mr-1">
                   Interior Tour:
@@ -482,25 +519,51 @@ export const PavilionExhibition: React.FC = () => {
                 })}
               </div>
 
-              <div className="flex items-center gap-3">
-                <label
-                  htmlFor="explode-range"
-                  className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C9C2B5] whitespace-nowrap"
-                >
-                  Exploded Separation
-                </label>
-                <input
-                  id="explode-range"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(explodeTarget * 100)}
-                  onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
-                  className="w-28 sm:w-36 accent-[#B87950] cursor-pointer"
-                />
-                <span className="font-mono text-[10px] tabular-nums text-[#D99F79] w-9 text-right">
-                  {Math.round(explodeTarget * 100)}%
-                </span>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor="rotation-range"
+                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C9C2B5] whitespace-nowrap"
+                  >
+                    Rotation 360°
+                  </label>
+                  <input
+                    id="rotation-range"
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={1}
+                    value={rotationDeg}
+                    onChange={(e) => setRotationDeg(Number(e.target.value))}
+                    aria-valuetext={`${rotationDeg} degrees`}
+                    className="w-36 sm:w-44 h-6 accent-[#B87950] cursor-pointer touch-pan-x"
+                  />
+                  <span className="font-mono text-[10px] tabular-nums text-[#D99F79] w-10 text-right">
+                    {rotationDeg}°
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor="explode-range"
+                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C9C2B5] whitespace-nowrap"
+                  >
+                    Exploded Separation
+                  </label>
+                  <input
+                    id="explode-range"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(explodeTarget * 100)}
+                    onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
+                    aria-valuetext={`${Math.round(explodeTarget * 100)} percent`}
+                    className="w-28 sm:w-36 h-6 accent-[#B87950] cursor-pointer touch-pan-x"
+                  />
+                  <span className="font-mono text-[10px] tabular-nums text-[#D99F79] w-9 text-right">
+                    {Math.round(explodeTarget * 100)}%
+                  </span>
+                </div>
               </div>
             </div>
           )}

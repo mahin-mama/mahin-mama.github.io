@@ -134,12 +134,24 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
     lCtx.lineTo(512, r);
     lCtx.stroke();
   }
+  const limeImg = lCtx.getImageData(0, 0, 512, 512);
+  const limeData = limeImg.data;
   for (let i = 0; i < 4800; i++) {
     const x = (i * 193) % 512;
     const y = (i * 311) % 512;
-    lCtx.fillStyle = i % 3 === 0 ? 'rgba(128, 114, 96, 0.08)' : 'rgba(255, 252, 245, 0.09)';
-    lCtx.fillRect(x, y, 2, 1);
+    const isDark = i % 3 === 0;
+    const alpha = isDark ? 0.08 : 0.09;
+    const sr = isDark ? 128 : 255;
+    const sg = isDark ? 114 : 252;
+    const sb = isDark ? 96 : 245;
+    for (let dx = 0; dx < 2 && x + dx < 512; dx++) {
+      const idx = (y * 512 + (x + dx)) * 4;
+      limeData[idx] = Math.round(limeData[idx] * (1 - alpha) + sr * alpha);
+      limeData[idx + 1] = Math.round(limeData[idx + 1] * (1 - alpha) + sg * alpha);
+      limeData[idx + 2] = Math.round(limeData[idx + 2] * (1 - alpha) + sb * alpha);
+    }
   }
+  lCtx.putImageData(limeImg, 0, 0);
   const limestoneMap = makeColorTex(limeCanvas, anisotropy, 2.5, 2.5);
 
   // 3. Travertine Stone Pavers (Warm directional mineral veins & courtyard slabs)
@@ -285,16 +297,26 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
 
   // 10. Pool Water Ripple Normal Map
   const [normCanvas, nCtx] = createCanvas(256, 256);
-  nCtx.fillStyle = 'rgb(128, 128, 255)';
-  nCtx.fillRect(0, 0, 256, 256);
+  const normImg = nCtx.createImageData(256, 256);
+  const normData = normImg.data;
   for (let y = 0; y < 256; y += 2) {
     for (let x = 0; x < 256; x += 2) {
       const dx = Math.sin(x * 0.14 + y * 0.09) * 16 + Math.cos(x * 0.06 - y * 0.17) * 9;
       const dy = Math.cos(y * 0.15 - x * 0.08) * 16 + Math.sin(y * 0.11 + x * 0.12) * 9;
-      nCtx.fillStyle = `rgb(${Math.round(128 + dx)}, ${Math.round(128 + dy)}, 248)`;
-      nCtx.fillRect(x, y, 2, 2);
+      const r = Math.max(0, Math.min(255, Math.round(128 + dx)));
+      const g = Math.max(0, Math.min(255, Math.round(128 + dy)));
+      for (let py = 0; py < 2; py++) {
+        for (let px = 0; px < 2; px++) {
+          const idx = ((y + py) * 256 + (x + px)) * 4;
+          normData[idx] = r;
+          normData[idx + 1] = g;
+          normData[idx + 2] = 248;
+          normData[idx + 3] = 255;
+        }
+      }
     }
   }
+  nCtx.putImageData(normImg, 0, 0);
   const waterRippleNormalMap = new THREE.CanvasTexture(normCanvas);
   waterRippleNormalMap.wrapS = THREE.RepeatWrapping;
   waterRippleNormalMap.wrapT = THREE.RepeatWrapping;

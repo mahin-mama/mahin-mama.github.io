@@ -8,45 +8,76 @@ export const ContactOrbital: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
-      gsap.to('.contact-ring-cw', {
-        rotation: 360,
-        transformOrigin: '50% 50%',
-        duration: 42,
-        repeat: -1,
-        ease: 'none',
-      });
+    let ambientTl: gsap.core.Timeline | null = null;
 
-      gsap.to('.contact-ring-ccw', {
-        rotation: -360,
-        transformOrigin: '50% 50%',
-        duration: 58,
-        repeat: -1,
-        ease: 'none',
-      });
+    const ctx = gsap.context(() => {
+      ambientTl = gsap.timeline({ paused: true });
+      ambientTl.to(
+        '.contact-ring-cw',
+        {
+          rotation: 360,
+          transformOrigin: '50% 50%',
+          duration: 42,
+          repeat: -1,
+          ease: 'none',
+        },
+        0
+      );
+
+      ambientTl.to(
+        '.contact-ring-ccw',
+        {
+          rotation: -360,
+          transformOrigin: '50% 50%',
+          duration: 58,
+          repeat: -1,
+          ease: 'none',
+        },
+        0
+      );
 
       const draws = gsap.utils.toArray<SVGGeometryElement>('.contact-draw');
-      draws.forEach((el, idx) => {
-        const len = el.getTotalLength ? el.getTotalLength() : 280;
-        gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(el, {
+      if (draws.length > 0) {
+        draws.forEach((node) => {
+          const len = node.getTotalLength ? node.getTotalLength() : 280;
+          gsap.set(node, { strokeDasharray: len, strokeDashoffset: len });
+        });
+        gsap.to(draws, {
           strokeDashoffset: 0,
           duration: 1.2,
-          delay: idx * 0.1,
+          stagger: 0.1,
           ease: 'power2.out',
           scrollTrigger: {
-            trigger: ref.current,
+            trigger: el,
             start: 'top 86%',
             once: true,
           },
         });
-      });
+      }
     }, ref);
 
-    return () => ctx.revert();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!ambientTl) return;
+        if (entries[0]?.isIntersecting) {
+          ambientTl.play();
+        } else {
+          ambientTl.pause();
+        }
+      },
+      { rootMargin: '80px 0px' }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   return (

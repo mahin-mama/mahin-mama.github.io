@@ -10,87 +10,148 @@ interface InterestGraphicProps {
   label: string;
 }
 
-export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label }) => {
+export const InterestGraphic: React.FC<InterestGraphicProps> = React.memo(({ variant, label }) => {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
+    let ambientTl: gsap.core.Timeline | null = null;
+
     const ctx = gsap.context(() => {
       const draws = gsap.utils.toArray<SVGGeometryElement>('.ig-draw');
-      draws.forEach((el, idx) => {
-        const len = el.getTotalLength ? el.getTotalLength() : 280;
-        gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(el, {
+      if (draws.length > 0) {
+        draws.forEach((node) => {
+          const len = node.getTotalLength ? node.getTotalLength() : 280;
+          gsap.set(node, { strokeDasharray: len, strokeDashoffset: len });
+        });
+
+        gsap.to(draws, {
           strokeDashoffset: 0,
           duration: 1.1,
-          delay: idx * 0.06,
+          stagger: 0.06,
           ease: 'power2.out',
           scrollTrigger: {
-            trigger: ref.current,
+            trigger: el,
             start: 'top 86%',
             once: true,
           },
         });
-      });
+      }
 
-      gsap.to('.ig-spin-slow', {
-        rotation: 360,
-        transformOrigin: '50% 50%',
-        duration: 36,
-        repeat: -1,
-        ease: 'none',
-      });
+      ambientTl = gsap.timeline({ paused: true });
 
-      gsap.to('.ig-olive-ring', {
-        rotation: -360,
-        transformOrigin: '50% 50%',
-        duration: 28,
-        repeat: -1,
-        ease: 'none',
-      });
+      if (el.querySelector('.ig-spin-slow')) {
+        ambientTl.to(
+          '.ig-spin-slow',
+          {
+            rotation: 360,
+            transformOrigin: '50% 50%',
+            duration: 36,
+            repeat: -1,
+            ease: 'none',
+          },
+          0
+        );
+      }
 
-      gsap.to('.ig-node-pulse', {
-        opacity: 0.38,
-        scale: 0.85,
-        transformOrigin: '50% 50%',
-        duration: 2.6,
-        stagger: 0.45,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      if (el.querySelector('.ig-olive-ring')) {
+        ambientTl.to(
+          '.ig-olive-ring',
+          {
+            rotation: -360,
+            transformOrigin: '50% 50%',
+            duration: 28,
+            repeat: -1,
+            ease: 'none',
+          },
+          0
+        );
+      }
 
-      gsap.to('.ig-burgundy-ring', {
-        scale: 1.12,
-        opacity: 0.35,
-        transformOrigin: '50% 50%',
-        duration: 3.2,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      if (el.querySelector('.ig-node-pulse')) {
+        ambientTl.to(
+          '.ig-node-pulse',
+          {
+            opacity: 0.38,
+            scale: 0.85,
+            transformOrigin: '50% 50%',
+            duration: 2.6,
+            stagger: 0.45,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          },
+          0
+        );
+      }
 
-      gsap.to('.ig-steel-core', {
-        opacity: 0.65,
-        duration: 2.4,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      if (el.querySelector('.ig-burgundy-ring')) {
+        ambientTl.to(
+          '.ig-burgundy-ring',
+          {
+            scale: 1.12,
+            opacity: 0.35,
+            transformOrigin: '50% 50%',
+            duration: 3.2,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          },
+          0
+        );
+      }
 
-      gsap.to('.ig-dial-needle', {
-        rotation: 16,
-        transformOrigin: '0% 100%',
-        duration: 3.8,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      if (el.querySelector('.ig-steel-core')) {
+        ambientTl.to(
+          '.ig-steel-core',
+          {
+            opacity: 0.65,
+            duration: 2.4,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          },
+          0
+        );
+      }
+
+      if (el.querySelector('.ig-dial-needle')) {
+        ambientTl.to(
+          '.ig-dial-needle',
+          {
+            rotation: 16,
+            transformOrigin: '0% 100%',
+            duration: 3.8,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          },
+          0
+        );
+      }
     }, ref);
 
-    return () => ctx.revert();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!ambientTl) return;
+        if (entries[0]?.isIntersecting) {
+          ambientTl.play();
+        } else {
+          ambientTl.pause();
+        }
+      },
+      { rootMargin: '80px 0px' }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   return (
@@ -386,4 +447,4 @@ export const InterestGraphic: React.FC<InterestGraphicProps> = ({ variant, label
       )}
     </div>
   );
-};
+});

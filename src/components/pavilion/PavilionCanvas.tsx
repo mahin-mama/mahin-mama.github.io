@@ -20,8 +20,10 @@ interface PavilionCanvasProps {
   lightingPreset: MansionLightingPresetId;
   poolRipplesActive: boolean;
   explodeTarget: number;
+  rotationDeg: number;
   selectedZoneId: PavilionLayerId | null;
   showLabels: boolean;
+  isVisible?: boolean;
   onSelectZone: (zoneId: PavilionLayerId | null) => void;
   onTogglePoolRipples: () => void;
   onWebGLUnavailable: () => void;
@@ -140,28 +142,14 @@ const LIGHTING_CONFIGS: Record<MansionLightingPresetId, LightingConfig> = {
   },
 };
 
-function detectWebGLSupport(): boolean {
+function isContextSoftwareWebGL(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    return Boolean(gl);
-  } catch {
-    return false;
-  }
-}
-
-function detectSoftwareWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -170,8 +158,10 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
   lightingPreset,
   poolRipplesActive,
   explodeTarget,
+  rotationDeg,
   selectedZoneId,
   showLabels,
+  isVisible = true,
   onSelectZone,
   onTogglePoolRipples,
   onWebGLUnavailable,
@@ -179,12 +169,16 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredZone, setHoveredZone] = useState<PavilionLayerId | null>(null);
   const [projectedLabels, setProjectedLabels] = useState<ProjectedLabel[]>([]);
+  const lastLabelsRef = useRef<ProjectedLabel[]>([]);
 
   const selectedRef = useRef<PavilionLayerId | null>(selectedZoneId);
   selectedRef.current = selectedZoneId;
 
   const showLabelsRef = useRef<boolean>(showLabels);
   showLabelsRef.current = showLabels;
+
+  const isVisibleRef = useRef<boolean>(isVisible);
+  isVisibleRef.current = isVisible;
 
   const ripplesActiveRef = useRef<boolean>(poolRipplesActive);
   ripplesActiveRef.current = poolRipplesActive;
@@ -193,6 +187,11 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
   explodeTargetRef.current = explodeTarget;
 
   const currentExplodeRef = useRef<number>(explodeTarget);
+
+  const rotationTargetRadRef = useRef<number>((rotationDeg * Math.PI) / 180);
+  rotationTargetRadRef.current = (rotationDeg * Math.PI) / 180;
+
+  const currentRotationRadRef = useRef<number>((rotationDeg * Math.PI) / 180);
 
   const onSelectZoneRef = useRef(onSelectZone);
   onSelectZoneRef.current = onSelectZone;
@@ -226,19 +225,13 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    if (!detectWebGLSupport()) {
-      onWebGLUnavailable();
-      return;
-    }
-
-    const isSoftwareGl = detectSoftwareWebGL();
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
       });
@@ -246,6 +239,8 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       onWebGLUnavailable();
       return;
     }
+
+    const isSoftwareGl = isContextSoftwareWebGL(renderer.getContext());
 
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 2)
@@ -255,6 +250,9 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.transmissionResolutionScale = isCoarsePointer ? 0.55 : 0.75;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -283,14 +281,25 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     controls.panSpeed = 0.8;
     controls.update();
 
-    // Procedural Textures & Equirectangular Sky Environment Maps
+    // Procedural Textures & Lazy Equirectangular Sky PMREM Environment Maps
     const textures = createPavilionTextures(renderer.capabilities.getMaxAnisotropy());
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
 
-    const envAfternoon = pmremGenerator.fromEquirectangular(textures.skyAfternoonMap).texture;
-    const envDay = pmremGenerator.fromEquirectangular(textures.skyDayMap).texture;
-    const envEvening = pmremGenerator.fromEquirectangular(textures.skyEveningMap).texture;
+    const envCache: Partial<Record<MansionLightingPresetId, THREE.Texture>> = {};
+    const getEnvForPreset = (preset: MansionLightingPresetId): THREE.Texture => {
+      const existing = envCache[preset];
+      if (existing) return existing;
+      const srcMap =
+        preset === 'afternoon'
+          ? textures.skyAfternoonMap
+          : preset === 'day'
+            ? textures.skyDayMap
+            : textures.skyEveningMap;
+      const generated = pmremGenerator.fromEquirectangular(srcMap).texture;
+      envCache[preset] = generated;
+      return generated;
+    };
 
     // 1 Primary Shadow-Casting Sun / Moon Directional Light
     const sunLight = new THREE.DirectionalLight('#FFD59E', 3.1);
@@ -313,6 +322,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     // Build Villa Al-Andalus Architecture, Interior & Landscape
     const model = buildPavilionModel(textures, isSoftwareGl);
     model.setExplodeFactor(currentExplodeRef.current);
+    model.root.rotation.y = currentRotationRadRef.current;
     scene.add(model.root);
 
     const applyLighting = (preset: MansionLightingPresetId) => {
@@ -330,14 +340,13 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
 
       if (preset === 'afternoon') {
         scene.background = textures.skyAfternoonMap;
-        scene.environment = envAfternoon;
       } else if (preset === 'day') {
         scene.background = textures.skyDayMap;
-        scene.environment = envDay;
       } else {
         scene.background = textures.skyEveningMap;
-        scene.environment = envEvening;
       }
+      scene.environment = getEnvForPreset(preset);
+      renderer.shadowMap.needsUpdate = true;
 
       const l = model.lights;
       l.interiorPointLights.forEach((pt) => {
@@ -368,18 +377,27 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
 
     applyLighting(lightingPreset);
 
-    // Projected 2D Labels for Estate Pins (pre-allocated vector)
+    // Projected 2D Labels for Estate Pins (pre-allocated vector, skip unchanged updates)
     const tempVec = new THREE.Vector3();
+    const yAxisVec = new THREE.Vector3(0, 1, 0);
     const updateProjectedLabels = () => {
       if (!showLabelsRef.current) {
-        setProjectedLabels((prev) => (prev.length > 0 ? [] : prev));
+        if (lastLabelsRef.current.length > 0) {
+          lastLabelsRef.current = [];
+          setProjectedLabels([]);
+        }
         return;
       }
 
       const w = container.clientWidth;
       const h = container.clientHeight;
+      const rotY = model.root.rotation.y;
       const next: ProjectedLabel[] = MANSION_ZONES.map((zone) => {
-        tempVec.set(...zone.anchorWorld).project(camera);
+        tempVec.set(...zone.anchorWorld);
+        if (rotY !== 0) {
+          tempVec.applyAxisAngle(yAxisVec, rotY);
+        }
+        tempVec.project(camera);
         const inFront = tempVec.z < 1 && tempVec.z > -1;
         const x = (tempVec.x * 0.5 + 0.5) * w;
         const y = (-tempVec.y * 0.5 + 0.5) * h;
@@ -393,7 +411,24 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
           visible: inFront && inside,
         };
       });
-      setProjectedLabels(next);
+
+      const prev = lastLabelsRef.current;
+      const changed =
+        prev.length !== next.length ||
+        next.some((item, i) => {
+          const p = prev[i];
+          return (
+            !p ||
+            p.visible !== item.visible ||
+            Math.abs(p.x - item.x) >= 0.5 ||
+            Math.abs(p.y - item.y) >= 0.5
+          );
+        });
+
+      if (changed) {
+        lastLabelsRef.current = next;
+        setProjectedLabels(next);
+      }
     };
 
     // Keyboard WASD / Arrow Free-Roam Navigation (Works outdoors and inside rooms)
@@ -485,7 +520,24 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
         currentExplodeRef.current =
           Math.abs(targetExplode - nextExplode) < 0.001 ? targetExplode : nextExplode;
         model.setExplodeFactor(currentExplodeRef.current);
+        renderer.shadowMap.needsUpdate = true;
         if (currentExplodeRef.current !== targetExplode) {
+          keepAnimating = true;
+        }
+      }
+
+      // 1b. Smooth 360-Degree Horizontal Scene Rotation Interpolation
+      const targetRot = rotationTargetRadRef.current;
+      const prevRot = currentRotationRadRef.current;
+      if (Math.abs(targetRot - prevRot) > 0.0004) {
+        const nextRot = prefersReducedMotion
+          ? targetRot
+          : THREE.MathUtils.damp(prevRot, targetRot, 14, dt);
+        currentRotationRadRef.current =
+          Math.abs(targetRot - nextRot) < 0.0005 ? targetRot : nextRot;
+        model.root.rotation.y = currentRotationRadRef.current;
+        renderer.shadowMap.needsUpdate = true;
+        if (currentRotationRadRef.current !== targetRot) {
           keepAnimating = true;
         }
       }
@@ -563,9 +615,12 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
 
       const finish = () => {
         renderBusy = false;
-        if (renderDirty || keepAnimating) {
+        const canContinue = isVisibleRef.current && !document.hidden;
+        if (canContinue && (renderDirty || keepAnimating)) {
           renderDirty = false;
           requestRender();
+        } else {
+          renderDirty = false;
         }
       };
 
@@ -578,6 +633,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
 
     const requestRender = () => {
       if (disposed) return;
+      if (!isVisibleRef.current || document.hidden) return;
       if (renderBusy) {
         renderDirty = true;
         return;
@@ -585,6 +641,14 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       renderBusy = true;
       rafId = requestAnimationFrame(runFrame);
     };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isVisibleRef.current) {
+        lastTime = performance.now();
+        requestRender();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     sceneRefs.current = {
       requestRender,
@@ -682,6 +746,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       cancelAnimationFrame(rafId);
       clearTimeout(timerId);
       resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       controls.removeEventListener('start', handleControlStart);
@@ -691,9 +756,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
       model.dispose();
-      envAfternoon.dispose();
-      envDay.dispose();
-      envEvening.dispose();
+      Object.values(envCache).forEach((tex) => tex?.dispose());
       pmremGenerator.dispose();
       textures.dispose();
       renderer.dispose();
@@ -721,10 +784,12 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     sceneRefs.current.requestRender();
   }, [lightingPreset]);
 
-  // Trigger Smooth Render on Explode Target, Ripples, Pins, or Selection
+  // Trigger Smooth Render on Explode Target, Rotation, Ripples, Pins, Selection, or Viewport Re-Entry
   useEffect(() => {
-    sceneRefs.current.requestRender();
-  }, [explodeTarget, poolRipplesActive, showLabels, selectedZoneId]);
+    if (isVisible) {
+      sceneRefs.current.requestRender();
+    }
+  }, [explodeTarget, rotationDeg, poolRipplesActive, showLabels, selectedZoneId, isVisible]);
 
   return (
     <div

@@ -8,37 +8,60 @@ export const AboutMonogram: React.FC = () => {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
+    let orbitalTween: gsap.core.Tween | null = null;
+
     const ctx = gsap.context(() => {
       const paths = gsap.utils.toArray<SVGGeometryElement>('.about-svg-draw');
-      paths.forEach((p, idx) => {
-        const length = p.getTotalLength ? p.getTotalLength() : 320;
-        gsap.set(p, { strokeDasharray: length, strokeDashoffset: length });
-        gsap.to(p, {
+      if (paths.length > 0) {
+        paths.forEach((p) => {
+          const length = p.getTotalLength ? p.getTotalLength() : 320;
+          gsap.set(p, { strokeDasharray: length, strokeDashoffset: length });
+        });
+        gsap.to(paths, {
           strokeDashoffset: 0,
           duration: 1.15,
-          delay: idx * 0.08,
+          stagger: 0.08,
           ease: 'power2.out',
           scrollTrigger: {
-            trigger: wrapRef.current,
+            trigger: el,
             start: 'top 82%',
             once: true,
           },
         });
-      });
+      }
 
-      gsap.to('.about-orbital', {
+      orbitalTween = gsap.to('.about-orbital', {
         rotation: 360,
         transformOrigin: '50% 50%',
         duration: 50,
         repeat: -1,
         ease: 'none',
+        paused: true,
       });
     }, wrapRef);
 
-    return () => ctx.revert();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!orbitalTween) return;
+        if (entries[0]?.isIntersecting) {
+          orbitalTween.play();
+        } else {
+          orbitalTween.pause();
+        }
+      },
+      { rootMargin: '80px 0px' }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   return (

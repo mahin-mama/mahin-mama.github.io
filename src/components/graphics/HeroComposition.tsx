@@ -5,8 +5,12 @@ export const HeroComposition: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
+
+    let ambientTl: gsap.core.Timeline | null = null;
 
     const ctx = gsap.context(() => {
       // SVG line-drawing entrance
@@ -22,55 +26,93 @@ export const HeroComposition: React.FC = () => {
         });
       });
 
-      // Slow continuous orbital rotation
-      gsap.to('.hero-orbit-cw', {
-        rotation: 360,
-        transformOrigin: '50% 50%',
-        duration: 48,
-        repeat: -1,
-        ease: 'none',
-      });
+      ambientTl = gsap.timeline();
 
-      gsap.to('.hero-orbit-ccw', {
-        rotation: -360,
-        transformOrigin: '50% 50%',
-        duration: 64,
-        repeat: -1,
-        ease: 'none',
-      });
+      // Slow continuous orbital rotation
+      ambientTl.to(
+        '.hero-orbit-cw',
+        {
+          rotation: 360,
+          transformOrigin: '50% 50%',
+          duration: 48,
+          repeat: -1,
+          ease: 'none',
+        },
+        0
+      );
+
+      ambientTl.to(
+        '.hero-orbit-ccw',
+        {
+          rotation: -360,
+          transformOrigin: '50% 50%',
+          duration: 64,
+          repeat: -1,
+          ease: 'none',
+        },
+        0
+      );
 
       // Subtle floating geometric forms
-      gsap.to('.hero-float-a', {
-        y: -10,
-        duration: 4.5,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      ambientTl.to(
+        '.hero-float-a',
+        {
+          y: -10,
+          duration: 4.5,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        },
+        0
+      );
 
-      gsap.to('.hero-float-b', {
-        y: 8,
-        x: -6,
-        duration: 5.5,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      ambientTl.to(
+        '.hero-float-b',
+        {
+          y: 8,
+          x: -6,
+          duration: 5.5,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        },
+        0
+      );
 
       // Restrained breathing pulse on geometric particle nodes
-      gsap.to('.hero-node', {
-        opacity: 0.35,
-        scale: 0.86,
-        transformOrigin: '50% 50%',
-        duration: 3.2,
-        stagger: { each: 0.55, from: 'random' },
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
+      ambientTl.to(
+        '.hero-node',
+        {
+          opacity: 0.35,
+          scale: 0.86,
+          transformOrigin: '50% 50%',
+          duration: 3.2,
+          stagger: { each: 0.55, from: 'random' },
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        },
+        0
+      );
     }, containerRef);
 
-    return () => ctx.revert();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!ambientTl) return;
+        if (entries[0]?.isIntersecting) {
+          ambientTl.play();
+        } else {
+          ambientTl.pause();
+        }
+      },
+      { rootMargin: '80px 0px' }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   return (
