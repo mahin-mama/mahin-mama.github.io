@@ -153,7 +153,7 @@ function isContextSoftwareWebGL(gl: WebGLRenderingContext | WebGL2RenderingConte
   }
 }
 
-export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
+export const PavilionCanvas: React.FC<PavilionCanvasProps> = React.memo(({
   cameraRequest,
   lightingPreset,
   poolRipplesActive,
@@ -241,10 +241,12 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     }
 
     const isSoftwareGl = isContextSoftwareWebGL(renderer.getContext());
+    const deviceDpr = window.devicePixelRatio || 1;
+    let adaptivePixelRatio = isSoftwareGl
+      ? 1
+      : Math.min(deviceDpr, isCoarsePointer ? (deviceDpr > 2 ? 1.25 : 1.4) : 2);
 
-    renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 2)
-    );
+    renderer.setPixelRatio(adaptivePixelRatio);
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -252,7 +254,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
-    renderer.transmissionResolutionScale = isCoarsePointer ? 0.55 : 0.75;
+    renderer.transmissionResolutionScale = isCoarsePointer ? 0.5 : 0.75;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -282,7 +284,11 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     controls.update();
 
     // Procedural Textures & Lazy Equirectangular Sky PMREM Environment Maps
-    const textures = createPavilionTextures(renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(
+      renderer.capabilities.getMaxAnisotropy(),
+      isCoarsePointer ? 4 : 8
+    );
+    const textures = createPavilionTextures(maxAnisotropy);
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
 
@@ -320,7 +326,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     scene.add(hemiLight);
 
     // Build Villa Al-Andalus Architecture, Interior & Landscape
-    const model = buildPavilionModel(textures, isSoftwareGl);
+    const model = buildPavilionModel(textures, isSoftwareGl, isCoarsePointer);
     model.setExplodeFactor(currentExplodeRef.current);
     model.root.rotation.y = currentRotationRadRef.current;
     scene.add(model.root);
@@ -349,20 +355,26 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       renderer.shadowMap.needsUpdate = true;
 
       const l = model.lights;
+      const showExteriorPts = preset === 'evening';
       l.interiorPointLights.forEach((pt) => {
         pt.intensity = cfg.interiorPtInt;
+        pt.visible = cfg.interiorPtInt > 0.05;
       });
       l.exteriorArchLights.forEach((pt) => {
-        pt.intensity = cfg.exteriorArchPtInt;
+        pt.intensity = showExteriorPts ? cfg.exteriorArchPtInt : 0;
+        pt.visible = showExteriorPts;
       });
       l.gardenPathLights.forEach((pt) => {
-        pt.intensity = cfg.gardenPtInt;
+        pt.intensity = showExteriorPts ? cfg.gardenPtInt : 0;
+        pt.visible = showExteriorPts;
       });
       l.poolPointLights.forEach((pt) => {
-        pt.intensity = cfg.poolPtInt;
+        pt.intensity = showExteriorPts ? cfg.poolPtInt : 0;
+        pt.visible = showExteriorPts;
       });
       l.fireLoungeLights.forEach((pt) => {
-        pt.intensity = cfg.firePtInt;
+        pt.intensity = showExteriorPts ? cfg.firePtInt : 0;
+        pt.visible = showExteriorPts;
       });
 
       l.interiorGlowMat.emissiveIntensity = cfg.interiorGlow;
@@ -477,6 +489,9 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     let renderBusy = false;
     let renderDirty = false;
     let lastTime = performance.now();
+    let wasAnimating = false;
+    let slowFrameCount = 0;
+    let qualityReduced = false;
 
     function afterDraw(cb: () => void) {
       if (disposed) return;
@@ -505,8 +520,30 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
 
     const runFrame = (now: number) => {
       if (disposed) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const rawDeltaMs = now - lastTime;
+      const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
       lastTime = now;
+
+      // Dynamic Adaptive Quality: step down DPR & water transmission if active rendering drops below ~35fps
+      if (!qualityReduced && !isSoftwareGl && wasAnimating && rawDeltaMs < 200) {
+        if (rawDeltaMs > 28) {
+          slowFrameCount += 1;
+          if (slowFrameCount >= 14) {
+            qualityReduced = true;
+            adaptivePixelRatio = 1;
+            renderer.setPixelRatio(1);
+            renderer.transmissionResolutionScale = 0.45;
+            if (model.waterSurfaceMat.transmission > 0) {
+              model.waterSurfaceMat.transmission = 0;
+              model.waterSurfaceMat.opacity = 0.78;
+              model.waterSurfaceMat.clearcoat = 0.9;
+              model.waterSurfaceMat.needsUpdate = true;
+            }
+          }
+        } else if (slowFrameCount > 0) {
+          slowFrameCount -= 1;
+        }
+      }
 
       let keepAnimating = false;
 
@@ -616,7 +653,8 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       const finish = () => {
         renderBusy = false;
         const canContinue = isVisibleRef.current && !document.hidden;
-        if (canContinue && (renderDirty || keepAnimating)) {
+        wasAnimating = canContinue && (renderDirty || keepAnimating);
+        if (wasAnimating) {
           renderDirty = false;
           requestRender();
         } else {
@@ -703,7 +741,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || e.buttons !== 0 || cameraGoalRef.current.active) return;
       const now = performance.now();
       if (now - lastHoverCheck < 50) return;
       lastHoverCheck = now;
@@ -734,6 +772,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       const h = Math.max(entry.contentRect.height, 1);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(adaptivePixelRatio);
       renderer.setSize(w, h);
       requestRender();
     });
@@ -755,6 +794,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
+      sunLight.shadow.map?.dispose();
       model.dispose();
       Object.values(envCache).forEach((tex) => tex?.dispose());
       pmremGenerator.dispose();
@@ -829,4 +869,5 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = ({
         })}
     </div>
   );
-};
+});
+PavilionCanvas.displayName = 'PavilionCanvas';

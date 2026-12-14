@@ -371,12 +371,12 @@ export function buildMansionInterior(
   lowerGlass.push(makeBox(0.04, 2.35, 1.3, 13.7, 1.25, 6.9));
 
   addMerged(lowerInteriorGroup, lowerWalnut, walnutMat);
-  addMerged(lowerInteriorGroup, lowerMarble, darkMarbleMat);
+  addMerged(lowerInteriorGroup, lowerMarble, darkMarbleMat, false, true);
   addMerged(lowerInteriorGroup, lowerBoucle, boucleMat);
   addMerged(lowerInteriorGroup, lowerTravertine, shared.travertineMat);
-  addMerged(lowerInteriorGroup, lowerBrass, brassMat);
-  addMerged(lowerInteriorGroup, lowerCeramic, ceramicWhiteMat);
-  addMerged(lowerInteriorGroup, lowerTerracotta, terracottaAccentMat);
+  addMerged(lowerInteriorGroup, lowerBrass, brassMat, false, true);
+  addMerged(lowerInteriorGroup, lowerCeramic, ceramicWhiteMat, false, true);
+  addMerged(lowerInteriorGroup, lowerTerracotta, terracottaAccentMat, false, true);
   addMerged(lowerInteriorGroup, lowerLamps, interiorLampGlowMat, false, false);
   addMerged(lowerInteriorGroup, lowerGlass, shared.glassMat, false, false);
 
@@ -513,10 +513,10 @@ export function buildMansionInterior(
   addMerged(upperInteriorGroup, upWalnut, walnutMat);
   addMerged(upperInteriorGroup, upBoucle, boucleMat);
   addMerged(upperInteriorGroup, upTravertine, shared.travertineMat);
-  addMerged(upperInteriorGroup, upMarble, darkMarbleMat);
-  addMerged(upperInteriorGroup, upCeramic, ceramicWhiteMat);
-  addMerged(upperInteriorGroup, upTerracotta, terracottaAccentMat);
-  addMerged(upperInteriorGroup, upBrass, brassMat);
+  addMerged(upperInteriorGroup, upMarble, darkMarbleMat, false, true);
+  addMerged(upperInteriorGroup, upCeramic, ceramicWhiteMat, false, true);
+  addMerged(upperInteriorGroup, upTerracotta, terracottaAccentMat, false, true);
+  addMerged(upperInteriorGroup, upBrass, brassMat, false, true);
   addMerged(upperInteriorGroup, upLamps, interiorLampGlowMat, false, false);
   addMerged(upperInteriorGroup, upGlass, shared.glassMat, false, false);
 

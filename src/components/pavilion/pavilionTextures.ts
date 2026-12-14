@@ -187,14 +187,14 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
   const travertineMap = makeColorTex(travCanvas, anisotropy, 5, 5);
 
   // 4. Smooth White Architectural Lime Plaster (Subtle warm trowelled variation)
-  const [plasterCanvas, pCtx] = createCanvas(512, 512);
+  const [plasterCanvas, pCtx] = createCanvas(256, 256);
   pCtx.fillStyle = '#F3EDE3';
-  pCtx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 80; i++) {
-    const x = (i * 157) % 512;
-    const y = (i * 277) % 512;
-    const r = 24 + (i % 4) * 14;
-    const g = pCtx.createRadialGradient(x, y, 2, x, y, r);
+  pCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 60; i++) {
+    const x = (i * 97) % 256;
+    const y = (i * 173) % 256;
+    const r = 14 + (i % 4) * 8;
+    const g = pCtx.createRadialGradient(x, y, 1, x, y, r);
     g.addColorStop(0, i % 2 === 0 ? 'rgba(232, 224, 210, 0.22)' : 'rgba(255, 253, 249, 0.24)');
     g.addColorStop(1, 'rgba(243, 237, 227, 0)');
     pCtx.fillStyle = g;
@@ -266,14 +266,14 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
   const poolTileMap = makeColorTex(poolCanvas, anisotropy, 4, 7);
 
   // 8. Maintained Mediterranean Lawn Turf
-  const [lawnCanvas, lwCtx] = createCanvas(512, 512);
+  const [lawnCanvas, lwCtx] = createCanvas(256, 256);
   lwCtx.fillStyle = '#5F7F44';
-  lwCtx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 140; i++) {
-    const x = (i * 199) % 512;
-    const y = (i * 317) % 512;
-    const rad = 16 + (i % 5) * 9;
-    const g = lwCtx.createRadialGradient(x, y, 2, x, y, rad);
+  lwCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 113) % 256;
+    const y = (i * 197) % 256;
+    const rad = 10 + (i % 5) * 5;
+    const g = lwCtx.createRadialGradient(x, y, 1, x, y, rad);
     g.addColorStop(0, i % 2 === 0 ? 'rgba(78, 108, 54, 0.22)' : 'rgba(118, 144, 78, 0.2)');
     g.addColorStop(1, 'rgba(95, 127, 68, 0)');
     lwCtx.fillStyle = g;

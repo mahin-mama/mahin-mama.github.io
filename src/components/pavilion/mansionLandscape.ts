@@ -85,26 +85,10 @@ export function groundHeightAt(x: number, z: number): number {
   return -0.02 + hill;
 }
 
-function isInsideBlockedZone(x: number, z: number): boolean {
-  // Main villa & courtyard paved deck footprint
-  if (x >= -17.5 && x <= 17.5 && z >= -13.0 && z <= 13.8) return true;
-  // North motor court
-  if (x >= -13.5 && x <= 13.5 && z >= -28.0 && z <= -12.0) return true;
-  // Winding arrival driveway corridor
-  if (z < -25 && z > -76) {
-    const roadCenter = -0.008 * Math.pow(z + 25, 2) * 0.25;
-    if (Math.abs(x - roadCenter) < 4.4) return true;
-  }
-  // Keep camera sightlines crystal clear for Ground Level, Courtyard & Upper Terrace presets
-  if (Math.hypot(x - -19.5, z - 22.5) < 4.5) return true;
-  if (Math.hypot(x - 6.8, z - 12.8) < 3.5) return true;
-  if (x >= -20 && x <= 2 && z >= 10 && z <= 23 && Math.abs((z - 22.5) - ((x + 19.5) * -1.15)) < 3.2) {
-    return true;
-  }
-  return false;
-}
-
-export function buildMansionLandscape(textures: PavilionTextureSet): MansionLandscapeResult {
+export function buildMansionLandscape(
+  textures: PavilionTextureSet,
+  sharedLimestoneMat?: THREE.Material
+): MansionLandscapeResult {
   const group = new THREE.Group();
   group.name = 'mansion-landscape';
 
@@ -124,7 +108,7 @@ export function buildMansionLandscape(textures: PavilionTextureSet): MansionLand
   };
 
   // 1. Estate Terrain Mesh (160m x 160m)
-  const terrainGeo = trackGeo(new THREE.PlaneGeometry(160, 160, 112, 112));
+  const terrainGeo = trackGeo(new THREE.PlaneGeometry(160, 160, 72, 72));
   terrainGeo.rotateX(-Math.PI / 2);
 
   const posAttr = terrainGeo.getAttribute('position');
@@ -207,13 +191,15 @@ export function buildMansionLandscape(textures: PavilionTextureSet): MansionLand
   motorCourtHitTargets.push(drivewayMesh);
 
   // 3. Limestone Perimeter Estate Walls, Terraced Planters & Stepping-Stone Garden Paths
-  const limestoneMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: textures.limestoneMap,
-      roughness: 0.76,
-      metalness: 0.03,
-    })
-  );
+  const limestoneMat =
+    sharedLimestoneMat ??
+    trackMat(
+      new THREE.MeshStandardMaterial({
+        map: textures.limestoneMap,
+        roughness: 0.76,
+        metalness: 0.03,
+      })
+    );
 
   const stoneParts: THREE.BufferGeometry[] = [];
   const pushBox = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
@@ -454,76 +440,9 @@ export function buildMansionLandscape(textures: PavilionTextureSet): MansionLand
     gardenHitTargets.push(lod);
   });
 
-  // 6. Instanced Estate Grove & Perimeter Cypress/Olive Trees (Single Draw Calls + Frustum Culling)
-  const treePositions: { x: number; z: number; scale: number; rot: number; isCypress: boolean }[] = [];
-  for (let i = 0; i < 86; i++) {
-    const angle = (i * 2.399963) % (Math.PI * 2);
-    const radius = 26 + Math.sqrt(i / 86) * 44;
-    const x = Math.cos(angle) * radius * 1.06;
-    const z = Math.sin(angle) * radius * 0.98;
-    if (isInsideBlockedZone(x, z)) continue;
-
-    // Avoid overlapping hero LOD specimens
-    const tooClose =
-      heroOliveCoords.some(([hx, hz]) => Math.hypot(x - hx, z - hz) < 4.5) ||
-      heroCypressCoords.some(([hx, hz]) => Math.hypot(x - hx, z - hz) < 4.0);
-    if (tooClose) continue;
-
-    treePositions.push({
-      x,
-      z,
-      scale: 0.82 + hash2d(x, z) * 0.45,
-      rot: hash2d(z, x) * Math.PI * 2,
-      isCypress: i % 3 === 0,
-    });
-  }
-
-  const instOlive = treePositions.filter((t) => !t.isCypress);
-  const instCypress = treePositions.filter((t) => t.isCypress);
-
   const dummy = new THREE.Object3D();
 
-  if (instOlive.length > 0) {
-    const trunkMesh = new THREE.InstancedMesh(oliveTrunkHi, trunkMat, instOlive.length);
-    const crownMesh = new THREE.InstancedMesh(oliveCanopyMed, oliveLeafMat, instOlive.length);
-    trunkMesh.castShadow = true;
-    crownMesh.castShadow = true;
-    crownMesh.receiveShadow = true;
-
-    instOlive.forEach((t, i) => {
-      dummy.position.set(t.x, groundHeightAt(t.x, t.z), t.z);
-      dummy.rotation.set(0, t.rot, 0);
-      dummy.scale.setScalar(t.scale);
-      dummy.updateMatrix();
-      trunkMesh.setMatrixAt(i, dummy.matrix);
-      crownMesh.setMatrixAt(i, dummy.matrix);
-    });
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    crownMesh.instanceMatrix.needsUpdate = true;
-    trunkMesh.computeBoundingSphere();
-    crownMesh.computeBoundingSphere();
-    group.add(trunkMesh, crownMesh);
-    gardenHitTargets.push(crownMesh);
-  }
-
-  if (instCypress.length > 0) {
-    const cypInst = new THREE.InstancedMesh(cypressMedGeo, cypressLeafMat, instCypress.length);
-    cypInst.castShadow = true;
-    cypInst.receiveShadow = true;
-    instCypress.forEach((t, i) => {
-      dummy.position.set(t.x, groundHeightAt(t.x, t.z), t.z);
-      dummy.rotation.set(0, t.rot, 0);
-      dummy.scale.setScalar(t.scale);
-      dummy.updateMatrix();
-      cypInst.setMatrixAt(i, dummy.matrix);
-    });
-    cypInst.instanceMatrix.needsUpdate = true;
-    cypInst.computeBoundingSphere();
-    group.add(cypInst);
-    gardenHitTargets.push(cypInst);
-  }
-
-  // 7. Instanced Courtyard & Terrace Shrubs (Flowering Bougainvillea, Lavender & Rosemary)
+  // 6. Instanced Courtyard & Terrace Shrubs (Flowering Bougainvillea, Lavender & Rosemary)
   const shrubGeo = trackGeo(new THREE.IcosahedronGeometry(0.55, 1));
   const shrubPoints: { x: number; y: number; z: number; sx: number; sy: number; sz: number; hex: string }[] = [
     // Courtyard planter accents flanking pool & loggias
@@ -564,7 +483,7 @@ export function buildMansionLandscape(textures: PavilionTextureSet): MansionLand
   }
 
   const shrubInst = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubPoints.length);
-  shrubInst.castShadow = true;
+  shrubInst.castShadow = false;
   shrubInst.receiveShadow = true;
   const sColor = new THREE.Color();
   shrubPoints.forEach((s, i) => {

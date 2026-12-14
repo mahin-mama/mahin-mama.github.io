@@ -33,6 +33,7 @@ export interface MansionModelResult {
   hitProxyMap: Map<THREE.Object3D, PavilionLayerId>;
   lods: THREE.LOD[];
   waterSurface: THREE.Mesh;
+  waterSurfaceMat: THREE.MeshPhysicalMaterial;
   waterNormalMap: THREE.CanvasTexture;
   lights: MansionLightHandles;
   setExplodeFactor: (factor: number) => void;
@@ -202,7 +203,8 @@ function addWindowWallZ(
 
 export function buildPavilionModel(
   textures: PavilionTextureSet,
-  isSoftwareGl = false
+  isSoftwareGl = false,
+  lowPowerMode = false
 ): MansionModelResult {
   const root = new THREE.Group();
   root.name = 'villa-al-andalus-estate';
@@ -288,33 +290,32 @@ export function buildPavilionModel(
     })
   );
 
-  // Use clean alpha glazing on software WebGL to avoid extra transmission passes while keeping physical clarity on GPUs
+  // Reflective architectural glazing without full-scene transmission overhead so interiors stay crisp and readable
   const glassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: '#D5E5EC',
-      roughness: 0.06,
-      metalness: 0.04,
-      transmission: isSoftwareGl ? 0 : 0.72,
-      thickness: 0.12,
+      roughness: 0.05,
+      metalness: 0.06,
+      reflectivity: 0.9,
       ior: 1.5,
       transparent: true,
-      opacity: isSoftwareGl ? 0.34 : 0.86,
+      opacity: 0.34,
       depthWrite: false,
-      envMapIntensity: 1.45,
+      envMapIntensity: 1.55,
     })
   );
 
   const balconyGlassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: '#DCE7EC',
-      roughness: 0.08,
-      metalness: 0.04,
-      transmission: isSoftwareGl ? 0 : 0.75,
+      roughness: 0.06,
+      metalness: 0.05,
+      reflectivity: 0.88,
       ior: 1.5,
       transparent: true,
-      opacity: isSoftwareGl ? 0.3 : 0.52,
+      opacity: 0.3,
       depthWrite: false,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.45,
     })
   );
 
@@ -336,19 +337,23 @@ export function buildPavilionModel(
     })
   );
 
+  const useWaterTransmission = !isSoftwareGl && !lowPowerMode;
   const waterSurfaceMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: '#378E9A',
       roughness: 0.07,
       metalness: 0.06,
-      transmission: isSoftwareGl ? 0 : 0.62,
+      reflectivity: 0.95,
+      clearcoat: useWaterTransmission ? 0 : 0.9,
+      clearcoatRoughness: 0.08,
+      transmission: useWaterTransmission ? 0.62 : 0,
       ior: 1.333,
       thickness: 0.75,
       transparent: true,
-      opacity: isSoftwareGl ? 0.72 : 0.84,
+      opacity: useWaterTransmission ? 0.84 : 0.78,
       normalMap: textures.waterRippleNormalMap,
       normalScale: new THREE.Vector2(0.32, 0.32),
-      envMapIntensity: 1.7,
+      envMapIntensity: 1.75,
     })
   );
 
@@ -450,7 +455,7 @@ export function buildPavilionModel(
   // ============================================================================
   // 1. LANDSCAPE GROUP (Terrain, Olive/Cypress Groves, Driveway, Walls)
   // ============================================================================
-  const landscape = buildMansionLandscape(textures);
+  const landscape = buildMansionLandscape(textures, limestoneMat);
   root.add(landscape.group);
   landscape.gardenHitTargets.forEach((obj) => registerHit('gardens', obj));
   landscape.motorCourtHitTargets.forEach((obj) => registerHit('motor_court', obj));
@@ -1483,6 +1488,7 @@ export function buildPavilionModel(
     hitProxyMap,
     lods: landscape.lods,
     waterSurface,
+    waterSurfaceMat,
     waterNormalMap: textures.waterRippleNormalMap,
     lights: {
       interiorPointLights,
@@ -1501,6 +1507,8 @@ export function buildPavilionModel(
     },
     setExplodeFactor,
     dispose: () => {
+      hitProxyMap.clear();
+      explodeParts.length = 0;
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       interior.disposables.geometries.forEach((g) => g.dispose());
