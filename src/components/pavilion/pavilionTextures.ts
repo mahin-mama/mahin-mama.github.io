@@ -8,6 +8,9 @@ export interface PavilionTextureSet {
   travertineMap: THREE.CanvasTexture;
   plasterMap: THREE.CanvasTexture;
   cedarWoodMap: THREE.CanvasTexture;
+  walnutWoodMap: THREE.CanvasTexture;
+  featureStoneMap: THREE.CanvasTexture;
+  stoneRoughnessMap: THREE.CanvasTexture;
   mashrabiyaAlphaMap: THREE.CanvasTexture;
   poolTileMap: THREE.CanvasTexture;
   lawnGrassMap: THREE.CanvasTexture;
@@ -186,21 +189,21 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
   }
   const travertineMap = makeColorTex(travCanvas, anisotropy, 5, 5);
 
-  // 4. Smooth White Architectural Lime Plaster (Subtle warm trowelled variation)
+  // 4. Warm Ivory Architectural Lime Plaster (Subtle trowelled mineral variation)
   const [plasterCanvas, pCtx] = createCanvas(256, 256);
-  pCtx.fillStyle = '#F3EDE3';
+  pCtx.fillStyle = '#EAE1D2';
   pCtx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 80; i++) {
     const x = (i * 97) % 256;
     const y = (i * 173) % 256;
-    const r = 14 + (i % 4) * 8;
+    const r = 14 + (i % 5) * 7;
     const g = pCtx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, i % 2 === 0 ? 'rgba(232, 224, 210, 0.22)' : 'rgba(255, 253, 249, 0.24)');
-    g.addColorStop(1, 'rgba(243, 237, 227, 0)');
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(216, 205, 188, 0.28)' : 'rgba(248, 243, 234, 0.25)');
+    g.addColorStop(1, 'rgba(234, 225, 210, 0)');
     pCtx.fillStyle = g;
     pCtx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  const plasterMap = makeColorTex(plasterCanvas, anisotropy, 2, 2);
+  const plasterMap = makeColorTex(plasterCanvas, anisotropy, 2.5, 2.5);
 
   // 5. Natural Cedar / Teak Architectural Timber Slats
   const [woodCanvas, wCtx] = createCanvas(512, 512);
@@ -210,16 +213,82 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
     const tone = ((y / 32) % 5) * 4 - 8;
     wCtx.fillStyle = `rgb(${159 + tone}, ${116 + tone}, ${76 + Math.round(tone * 0.7)})`;
     wCtx.fillRect(0, y + 1, 512, 30);
-    // Plank shadow groove
     wCtx.fillStyle = 'rgba(56, 36, 20, 0.45)';
     wCtx.fillRect(0, y, 512, 2);
-    // Fine wood grain fibers
     for (let g = 0; g < 6; g++) {
       wCtx.fillStyle = 'rgba(92, 60, 32, 0.14)';
       wCtx.fillRect(0, y + 4 + g * 4, 512, 1);
     }
   }
   const cedarWoodMap = makeColorTex(woodCanvas, anisotropy, 2, 2);
+
+  // 5b. Deep Architectural Walnut Timber (Soffits, Ceilings, Pivot Door & Cabinetry)
+  const [walCanvas, wlCtx] = createCanvas(256, 256);
+  wlCtx.fillStyle = '#5B3F2B';
+  wlCtx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 16) {
+    const tone = ((y / 16) % 5) * 4 - 8;
+    wlCtx.fillStyle = `rgb(${91 + tone}, ${63 + Math.round(tone * 0.75)}, ${43 + Math.round(tone * 0.55)})`;
+    wlCtx.fillRect(0, y + 1, 256, 14);
+    wlCtx.fillStyle = 'rgba(30, 18, 10, 0.52)';
+    wlCtx.fillRect(0, y, 256, 1.5);
+    for (let g = 0; g < 4; g++) {
+      wlCtx.fillStyle = 'rgba(38, 24, 14, 0.18)';
+      wlCtx.fillRect(0, y + 3 + g * 3, 256, 1);
+    }
+  }
+  const walnutWoodMap = makeColorTex(walCanvas, anisotropy, 3, 3);
+
+  // 5c. Textured Natural Feature Stone (Split-Face Ashlar Courses for Piers & Chimney)
+  const [featCanvas, fCtx] = createCanvas(256, 256);
+  fCtx.fillStyle = '#B8A890';
+  fCtx.fillRect(0, 0, 256, 256);
+  const fRows = 16;
+  const fRowH = 256 / fRows;
+  for (let r = 0; r < fRows; r++) {
+    const y = r * fRowH;
+    let x = -((r * 29) % 48);
+    let col = 0;
+    while (x < 256) {
+      const w = 44 + ((r * 13 + col * 19) % 3) * 20;
+      const shade = ((r * 11 + col * 17) % 9) - 4;
+      fCtx.fillStyle = `rgb(${182 + shade * 4}, ${166 + shade * 4}, ${142 + shade * 3})`;
+      fCtx.fillRect(x + 1, y + 1, w - 2, fRowH - 2);
+      // Subtle split-face highlight & recessed shadow line
+      fCtx.fillStyle = 'rgba(242, 232, 214, 0.18)';
+      fCtx.fillRect(x + 2, y + 2, w - 4, 2);
+      fCtx.fillStyle = 'rgba(72, 60, 46, 0.34)';
+      fCtx.fillRect(x, y + fRowH - 1.5, w, 1.5);
+      x += w;
+      col++;
+    }
+  }
+  const featureStoneMap = makeColorTex(featCanvas, anisotropy, 2.5, 2.5);
+
+  // 5d. Shared Mineral Surface Roughness Map (Linear Data Texture, 256x256)
+  const [roughCanvas, rgCtx] = createCanvas(256, 256);
+  const rgImg = rgCtx.createImageData(256, 256);
+  const rgData = rgImg.data;
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const n =
+        Math.sin(x * 0.13 + y * 0.07) * 14 +
+        Math.cos(x * 0.27 - y * 0.19) * 10 +
+        (((x * 73 + y * 151) % 29) - 14);
+      const val = Math.max(138, Math.min(242, Math.round(196 + n)));
+      const idx = (y * 256 + x) * 4;
+      rgData[idx] = val;
+      rgData[idx + 1] = val;
+      rgData[idx + 2] = val;
+      rgData[idx + 3] = 255;
+    }
+  }
+  rgCtx.putImageData(rgImg, 0, 0);
+  const stoneRoughnessMap = new THREE.CanvasTexture(roughCanvas);
+  stoneRoughnessMap.wrapS = THREE.RepeatWrapping;
+  stoneRoughnessMap.wrapT = THREE.RepeatWrapping;
+  stoneRoughnessMap.repeat.set(3, 3);
+  stoneRoughnessMap.anisotropy = anisotropy;
 
   // 6. Moroccan Geometric Mashrabiya Lattice Alpha Texture (Crisp Octagonal Star Motif)
   const [mashCanvas, mCtx] = createCanvas(256, 256);
@@ -392,6 +461,9 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
     travertineMap,
     plasterMap,
     cedarWoodMap,
+    walnutWoodMap,
+    featureStoneMap,
+    stoneRoughnessMap,
     mashrabiyaAlphaMap,
     poolTileMap,
     lawnGrassMap,
@@ -408,6 +480,9 @@ export function createPavilionTextures(maxAnisotropy: number): PavilionTextureSe
       travertineMap.dispose();
       plasterMap.dispose();
       cedarWoodMap.dispose();
+      walnutWoodMap.dispose();
+      featureStoneMap.dispose();
+      stoneRoughnessMap.dispose();
       mashrabiyaAlphaMap.dispose();
       poolTileMap.dispose();
       lawnGrassMap.dispose();

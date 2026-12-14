@@ -116,7 +116,8 @@ function makeBox(w: number, h: number, d: number, x: number, y: number, z: numbe
 }
 
 /**
- * Helper to generate a hollow exterior wall segment along X with a rectangular glazed opening.
+ * Helper to generate a hollow exterior wall segment along X with a deeply recessed glazed opening,
+ * full charcoal-bronze reveal casing, transom bar, and projecting limestone exterior sill.
  */
 function addWindowWallX(
   solidParts: THREE.BufferGeometry[],
@@ -131,35 +132,69 @@ function addWindowWallX(
   winX1: number,
   winX2: number,
   sillH: number,
-  headH: number
+  headH: number,
+  recessDir: -1 | 1 = 1,
+  sills?: THREE.BufferGeometry[]
 ) {
   const safeSill = Math.max(0, Math.min(height - 0.15, sillH));
   const safeHead = Math.max(safeSill + 0.15, Math.min(height, headH));
   const yTop = yBottom + height;
   if (winX1 > x1) {
-    solidParts.push(makeBox(winX1 - x1, height, thickness, (x1 + winX1) / 2, yBottom + height / 2, zCenter));
+    solidParts.push(
+      makeBox(winX1 - x1, height, thickness, (x1 + winX1) / 2, yBottom + height / 2, zCenter)
+    );
   }
   if (x2 > winX2) {
-    solidParts.push(makeBox(x2 - winX2, height, thickness, (winX2 + x2) / 2, yBottom + height / 2, zCenter));
+    solidParts.push(
+      makeBox(x2 - winX2, height, thickness, (winX2 + x2) / 2, yBottom + height / 2, zCenter)
+    );
   }
   if (safeSill > 0.02) {
-    solidParts.push(makeBox(winX2 - winX1, safeSill, thickness, (winX1 + winX2) / 2, yBottom + safeSill / 2, zCenter));
+    solidParts.push(
+      makeBox(winX2 - winX1, safeSill, thickness, (winX1 + winX2) / 2, yBottom + safeSill / 2, zCenter)
+    );
   }
   const lintelH = height - safeHead;
   if (lintelH > 0.02) {
-    solidParts.push(makeBox(winX2 - winX1, lintelH, thickness, (winX1 + winX2) / 2, yTop - lintelH / 2, zCenter));
+    solidParts.push(
+      makeBox(winX2 - winX1, lintelH, thickness, (winX1 + winX2) / 2, yTop - lintelH / 2, zCenter)
+    );
   }
   const glassH = safeHead - safeSill;
   const glassW = winX2 - winX1;
+  const glassCX = (winX1 + winX2) / 2;
   const glassCenterY = yBottom + safeSill + glassH / 2;
-  panes.push(makeBox(glassW, glassH, 0.04, (winX1 + winX2) / 2, glassCenterY, zCenter));
-  mullions.push(makeBox(glassW, 0.07, 0.1, (winX1 + winX2) / 2, yBottom + safeSill + 0.035, zCenter));
-  mullions.push(makeBox(glassW, 0.07, 0.1, (winX1 + winX2) / 2, yBottom + safeHead - 0.035, zCenter));
-  mullions.push(makeBox(0.07, glassH, 0.1, (winX1 + winX2) / 2, glassCenterY, zCenter));
+  // Recess glazing toward interior side to create authentic exterior shadow reveals
+  const paneZ = zCenter - recessDir * 0.08;
+  const frameDepth = thickness + 0.04;
+  panes.push(makeBox(glassW - 0.06, glassH - 0.06, 0.04, glassCX, glassCenterY, paneZ));
+  // 4-sided deep bronze perimeter reveal casing
+  mullions.push(makeBox(glassW, 0.075, frameDepth, glassCX, yBottom + safeSill + 0.037, zCenter));
+  mullions.push(makeBox(glassW, 0.075, frameDepth, glassCX, yBottom + safeHead - 0.037, zCenter));
+  mullions.push(makeBox(0.075, glassH, frameDepth, winX1 + 0.037, glassCenterY, zCenter));
+  mullions.push(makeBox(0.075, glassH, frameDepth, winX2 - 0.037, glassCenterY, zCenter));
+  // Recessed intermediate mullion + transom for tall architectural windows
+  mullions.push(makeBox(0.065, glassH, 0.12, glassCX, glassCenterY, paneZ));
+  if (glassH > 2.2) {
+    mullions.push(makeBox(glassW, 0.06, 0.12, glassCX, yBottom + safeHead - 0.65, paneZ));
+  }
+  if (sills && safeSill > 0.35) {
+    sills.push(
+      makeBox(
+        glassW + 0.14,
+        0.075,
+        thickness + 0.14,
+        glassCX,
+        yBottom + safeSill - 0.015,
+        zCenter + recessDir * 0.05
+      )
+    );
+  }
 }
 
 /**
- * Helper to generate a hollow exterior wall segment along Z with a rectangular glazed opening.
+ * Helper to generate a hollow exterior wall segment along Z with a deeply recessed glazed opening,
+ * full charcoal-bronze reveal casing, transom bar, and projecting limestone exterior sill.
  */
 function addWindowWallZ(
   solidParts: THREE.BufferGeometry[],
@@ -174,31 +209,61 @@ function addWindowWallZ(
   winZ1: number,
   winZ2: number,
   sillH: number,
-  headH: number
+  headH: number,
+  recessDir: -1 | 1 = 1,
+  sills?: THREE.BufferGeometry[]
 ) {
   const safeSill = Math.max(0, Math.min(height - 0.15, sillH));
   const safeHead = Math.max(safeSill + 0.15, Math.min(height, headH));
   const yTop = yBottom + height;
   if (winZ1 > z1) {
-    solidParts.push(makeBox(thickness, height, winZ1 - z1, xCenter, yBottom + height / 2, (z1 + winZ1) / 2));
+    solidParts.push(
+      makeBox(thickness, height, winZ1 - z1, xCenter, yBottom + height / 2, (z1 + winZ1) / 2)
+    );
   }
   if (z2 > winZ2) {
-    solidParts.push(makeBox(thickness, height, z2 - winZ2, xCenter, yBottom + height / 2, (winZ2 + z2) / 2));
+    solidParts.push(
+      makeBox(thickness, height, z2 - winZ2, xCenter, yBottom + height / 2, (winZ2 + z2) / 2)
+    );
   }
   if (safeSill > 0.02) {
-    solidParts.push(makeBox(thickness, safeSill, winZ2 - winZ1, xCenter, yBottom + safeSill / 2, (winZ1 + winZ2) / 2));
+    solidParts.push(
+      makeBox(thickness, safeSill, winZ2 - winZ1, xCenter, yBottom + safeSill / 2, (winZ1 + winZ2) / 2)
+    );
   }
   const lintelH = height - safeHead;
   if (lintelH > 0.02) {
-    solidParts.push(makeBox(thickness, lintelH, winZ2 - winZ1, xCenter, yTop - lintelH / 2, (winZ1 + winZ2) / 2));
+    solidParts.push(
+      makeBox(thickness, lintelH, winZ2 - winZ1, xCenter, yTop - lintelH / 2, (winZ1 + winZ2) / 2)
+    );
   }
   const glassH = safeHead - safeSill;
   const glassD = winZ2 - winZ1;
+  const glassCZ = (winZ1 + winZ2) / 2;
   const glassCenterY = yBottom + safeSill + glassH / 2;
-  panes.push(makeBox(0.04, glassH, glassD, xCenter, glassCenterY, (winZ1 + winZ2) / 2));
-  mullions.push(makeBox(0.1, 0.07, glassD, xCenter, yBottom + safeSill + 0.035, (winZ1 + winZ2) / 2));
-  mullions.push(makeBox(0.1, 0.07, glassD, xCenter, yBottom + safeHead - 0.035, (winZ1 + winZ2) / 2));
-  mullions.push(makeBox(0.1, glassH, 0.07, xCenter, glassCenterY, (winZ1 + winZ2) / 2));
+  const paneX = xCenter - recessDir * 0.08;
+  const frameDepth = thickness + 0.04;
+  panes.push(makeBox(0.04, glassH - 0.06, glassD - 0.06, paneX, glassCenterY, glassCZ));
+  mullions.push(makeBox(frameDepth, 0.075, glassD, xCenter, yBottom + safeSill + 0.037, glassCZ));
+  mullions.push(makeBox(frameDepth, 0.075, glassD, xCenter, yBottom + safeHead - 0.037, glassCZ));
+  mullions.push(makeBox(frameDepth, glassH, 0.075, xCenter, glassCenterY, winZ1 + 0.037));
+  mullions.push(makeBox(frameDepth, glassH, 0.075, xCenter, glassCenterY, winZ2 - 0.037));
+  mullions.push(makeBox(0.12, glassH, 0.065, paneX, glassCenterY, glassCZ));
+  if (glassH > 2.2) {
+    mullions.push(makeBox(0.12, 0.06, glassD, paneX, yBottom + safeHead - 0.65, glassCZ));
+  }
+  if (sills && safeSill > 0.35) {
+    sills.push(
+      makeBox(
+        thickness + 0.14,
+        0.075,
+        glassD + 0.14,
+        xCenter + recessDir * 0.05,
+        yBottom + safeSill - 0.015,
+        glassCZ
+      )
+    );
+  }
 }
 
 export function buildPavilionModel(
@@ -242,7 +307,8 @@ export function buildPavilionModel(
   const plasterMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.plasterMap,
-      roughness: 0.72,
+      roughnessMap: textures.stoneRoughnessMap,
+      roughness: 0.84,
       metalness: 0.02,
     })
   );
@@ -250,15 +316,26 @@ export function buildPavilionModel(
   const limestoneMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.limestoneMap,
-      roughness: 0.68,
+      roughnessMap: textures.stoneRoughnessMap,
+      roughness: 0.78,
       metalness: 0.04,
+    })
+  );
+
+  const featureStoneMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: textures.featureStoneMap,
+      roughnessMap: textures.stoneRoughnessMap,
+      roughness: 0.9,
+      metalness: 0.03,
     })
   );
 
   const travertineMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: textures.travertineMap,
-      roughness: 0.56,
+      roughnessMap: textures.stoneRoughnessMap,
+      roughness: 0.64,
       metalness: 0.04,
     })
   );
@@ -271,11 +348,19 @@ export function buildPavilionModel(
     })
   );
 
+  const walnutMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: textures.walnutWoodMap,
+      roughness: 0.5,
+      metalness: 0.05,
+    })
+  );
+
   const bronzeMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: '#2B2520',
-      roughness: 0.34,
-      metalness: 0.78,
+      color: '#221E1A',
+      roughness: 0.28,
+      metalness: 0.84,
     })
   );
 
@@ -676,16 +761,17 @@ export function buildPavilionModel(
   registerExplode(foundationGroup, [0, 0, 0]);
 
   // ============================================================================
-  // 3. LOWER FLOOR STRUCTURE (Hollow Limestone Walls + Framed Exterior Windows)
+  // 3. LOWER FLOOR STRUCTURE (Hollow Limestone Walls + Deep Recessed Windows)
   // ============================================================================
   const lowerFloorGroup = new THREE.Group();
   lowerFloorGroup.name = 'lower-floor-structure';
 
   const lowerLimestoneWalls: THREE.BufferGeometry[] = [];
+  const lowerFeatureStones: THREE.BufferGeometry[] = [];
   const lowerWallMullions: THREE.BufferGeometry[] = [];
   const lowerWallPanes: THREE.BufferGeometry[] = [];
 
-  // North Wing: West Kitchen & East Guest Bedroom North Exterior Walls (Z = -11.62) with wide windows
+  // North Wing: West Kitchen & East Guest Bedroom North Exterior Walls (Z = -11.62)
   addWindowWallX(
     lowerLimestoneWalls,
     lowerWallMullions,
@@ -699,7 +785,9 @@ export function buildPavilionModel(
     -13.5,
     -8.8,
     0.95,
-    3.35
+    3.35,
+    -1,
+    lowerLimestoneWalls
   );
   addWindowWallX(
     lowerLimestoneWalls,
@@ -714,10 +802,12 @@ export function buildPavilionModel(
     8.8,
     13.5,
     0.75,
-    3.35
+    3.35,
+    -1,
+    lowerLimestoneWalls
   );
 
-  // North Wing Courtyard-Facing Walls (Z = -5.4) — floor-to-ceiling glazing for Kitchen & Guest Bed!
+  // North Wing Courtyard-Facing Walls (Z = -5.4) — floor-to-ceiling glazing for Kitchen & Guest Bed
   addWindowWallX(
     lowerLimestoneWalls,
     lowerWallMullions,
@@ -731,7 +821,8 @@ export function buildPavilionModel(
     -14.2,
     -8.2,
     0.1,
-    3.55
+    3.55,
+    1
   );
   addWindowWallX(
     lowerLimestoneWalls,
@@ -746,14 +837,15 @@ export function buildPavilionModel(
     8.2,
     14.2,
     0.1,
-    3.55
+    3.55,
+    1
   );
 
-  // Salon Framing Piers flanking Central Glass Wall
-  lowerLimestoneWalls.push(makeBox(1.1, 3.85, 1.3, -7.0, 1.925, -5.4));
-  lowerLimestoneWalls.push(makeBox(1.1, 3.85, 1.3, 7.0, 1.925, -5.4));
-  lowerLimestoneWalls.push(makeBox(1.1, 3.85, 1.1, -7.0, 1.925, -11.2));
-  lowerLimestoneWalls.push(makeBox(1.1, 3.85, 1.1, 7.0, 1.925, -11.2));
+  // Salon Framing Piers flanking Central Glass Wall (Split-Face Natural Feature Stone Cladding!)
+  lowerFeatureStones.push(makeBox(1.16, 3.85, 1.36, -7.0, 1.925, -5.4));
+  lowerFeatureStones.push(makeBox(1.16, 3.85, 1.36, 7.0, 1.925, -5.4));
+  lowerFeatureStones.push(makeBox(1.16, 3.85, 1.16, -7.0, 1.925, -11.2));
+  lowerFeatureStones.push(makeBox(1.16, 3.85, 1.16, 7.0, 1.925, -11.2));
 
   // West Outer Limestone Wall (X = -15.32, Z: -11.8..+9.5) — Kitchen, Dining & Bath Windows
   addWindowWallZ(
@@ -769,7 +861,9 @@ export function buildPavilionModel(
     -10.2,
     -6.8,
     1.15,
-    3.25
+    3.25,
+    -1,
+    lowerLimestoneWalls
   );
   addWindowWallZ(
     lowerLimestoneWalls,
@@ -784,7 +878,9 @@ export function buildPavilionModel(
     -3.2,
     2.6,
     0.75,
-    3.35
+    3.35,
+    -1,
+    lowerLimestoneWalls
   );
   addWindowWallZ(
     lowerLimestoneWalls,
@@ -799,10 +895,12 @@ export function buildPavilionModel(
     6.4,
     8.4,
     1.35,
-    3.25
+    3.25,
+    -1,
+    lowerLimestoneWalls
   );
 
-  // East Outer Limestone Wall (X = +15.32, Z: -11.8..+8.5) — Guest Bedroom, Study & Bath Windows
+  // East Outer Limestone Wall (X = +15.32, Z: -11.8..+8.5) — Guest Bedroom, Library & Bath Windows
   addWindowWallZ(
     lowerLimestoneWalls,
     lowerWallMullions,
@@ -816,7 +914,9 @@ export function buildPavilionModel(
     -10.0,
     -6.6,
     0.85,
-    3.25
+    3.25,
+    1,
+    lowerLimestoneWalls
   );
   addWindowWallZ(
     lowerLimestoneWalls,
@@ -831,7 +931,9 @@ export function buildPavilionModel(
     -2.6,
     1.8,
     0.75,
-    3.35
+    3.35,
+    1,
+    lowerLimestoneWalls
   );
   addWindowWallZ(
     lowerLimestoneWalls,
@@ -846,7 +948,9 @@ export function buildPavilionModel(
     5.4,
     7.2,
     1.35,
-    3.25
+    3.25,
+    1,
+    lowerLimestoneWalls
   );
 
   // South End Walls (West Bath South Wall & East Bath South Wall with Garden Windows)
@@ -863,7 +967,9 @@ export function buildPavilionModel(
     -14.5,
     -12.7,
     1.0,
-    3.3
+    3.3,
+    1,
+    lowerLimestoneWalls
   );
   addWindowWallX(
     lowerLimestoneWalls,
@@ -878,17 +984,23 @@ export function buildPavilionModel(
     12.7,
     14.5,
     1.0,
-    3.3
+    3.3,
+    1,
+    lowerLimestoneWalls
   );
 
-  // Chimney Exterior Structural Base (Ground to Roof)
-  lowerLimestoneWalls.push(makeBox(1.4, 3.85, 1.4, -14.8, 1.925, -5.6));
+  // Architectural Base Plinth & Chimney Exterior Stack (Textured Split-Face Feature Stone)
+  lowerFeatureStones.push(makeBox(1.5, 3.85, 1.5, -14.8, 1.925, -5.6));
+  lowerLimestoneWalls.push(makeBox(31.2, 0.16, 0.44, 0.0, 0.08, -11.65)); // North base plinth
+  lowerLimestoneWalls.push(makeBox(0.44, 0.16, 21.4, -15.36, 0.08, -1.1)); // West base plinth
+  lowerLimestoneWalls.push(makeBox(0.44, 0.16, 20.4, 15.36, 0.08, -1.6)); // East base plinth
 
   addStaticMesh(lowerFloorGroup, lowerLimestoneWalls, limestoneMat);
+  addStaticMesh(lowerFloorGroup, lowerFeatureStones, featureStoneMat);
   addStaticMesh(lowerFloorGroup, lowerWallMullions, bronzeMat);
   addStaticMesh(lowerFloorGroup, lowerWallPanes, glassMat, false, false);
 
-  // Ground-Level Loggia Arcade Sconces & Cedar Soffit Linear Coves
+  // Ground-Level Loggia Arcade Sconces
   const lowerSconces: THREE.BufferGeometry[] = [];
   for (let z = -3.8; z <= 8.0; z += 3.3) {
     lowerSconces.push(makeBox(0.1, 0.28, 0.14, -9.85, 2.35, z));
@@ -910,7 +1022,9 @@ export function buildPavilionModel(
   const interior = buildMansionInterior(textures, {
     plasterMat,
     travertineMat,
+    featureStoneMat,
     cedarMat,
+    walnutMat,
     bronzeMat,
     glassMat,
     fireEmberMat,
@@ -929,12 +1043,12 @@ export function buildPavilionModel(
   registerExplode(interior.upperInteriorGroup, [0, 13.4, 0]);
 
   // ============================================================================
-  // 5. UPPER FLOOR STRUCTURE (Slab w/ Atrium/Stair Void + Hollow Plaster Walls)
+  // 5. UPPER FLOOR STRUCTURE (Slab, Travertine Terraces, Feature Stone & Recessed Windows)
   // ============================================================================
   const upperFloorGroup = new THREE.Group();
   upperFloorGroup.name = 'upper-floor-structure';
 
-  // Non-overlapping Intermediate Slab (leaves X: -6.9..+2.6, Z: -11.2..-7.9 open for Stairwell & Double-Height Foyer!)
+  // Intermediate Structural Floor Slabs + Horizontal Limestone Datum Band
   const slabLimestone: THREE.BufferGeometry[] = [
     makeBox(8.6, 0.34, 7.0, -11.2, 3.85, -8.3), // North-West plate
     makeBox(12.9, 0.34, 7.0, 9.05, 3.85, -8.3), // North-East plate
@@ -942,10 +1056,28 @@ export function buildPavilionModel(
     makeBox(9.5, 0.34, 0.6, -2.15, 3.85, -11.5), // North facade edge beam
     makeBox(6.0, 0.34, 14.3, -12.5, 3.85, 2.35), // West Wing upper floor + balcony slab
     makeBox(6.0, 0.34, 13.3, 12.5, 3.85, 1.85), // East Wing upper floor + balcony slab
+    // Crisp Limestone Horizontal Cornice Band separating Ground Stone from Upper Plaster
+    makeBox(31.5, 0.14, 0.18, 0.0, 3.92, -11.74),
+    makeBox(0.18, 0.14, 21.4, -15.54, 3.92, -1.2),
+    makeBox(0.18, 0.14, 16.5, 15.54, 3.92, -3.6),
   ];
   addStaticMesh(upperFloorGroup, slabLimestone, limestoneMat);
 
-  // Ground Loggia Cedar Ceiling Soffits (attached cleanly beneath upper slab)
+  // Recessed Upper Balcony & Terrace Travertine Paver Surfaces
+  addStaticMesh(
+    upperFloorGroup,
+    [
+      makeBox(12.4, 0.05, 2.7, 0.0, 4.04, -6.08), // North Gallery Terrace
+      makeBox(1.9, 0.05, 13.6, -10.45, 4.04, 2.2), // West Recessed Balcony
+      makeBox(1.8, 0.05, 8.2, 10.4, 4.04, 0.0), // East Recessed Balcony
+      makeBox(5.9, 0.05, 4.1, 12.45, 4.04, 6.2), // South-East Pergola Sun Terrace
+    ],
+    travertineMat,
+    false,
+    true
+  );
+
+  // Ground Loggia Walnut Ceiling Soffits (Deep warm walnut beneath upper slabs)
   addStaticMesh(
     upperFloorGroup,
     [
@@ -953,13 +1085,33 @@ export function buildPavilionModel(
       makeBox(2.4, 0.06, 12.9, 10.8, 3.66, 1.85),
       makeBox(12.8, 0.06, 2.2, 0.0, 3.66, -6.2),
     ],
-    cedarMat,
+    walnutMat,
     false,
     true
   );
 
-  // Upper Floor Hollow Exterior Plaster Walls with Window Cutouts
+  // Upper Terrace Pergola Lounge Seating (South-East Sun Terrace under timber pergola)
+  addStaticMesh(
+    upperFloorGroup,
+    [
+      makeBox(0.85, 0.18, 1.9, 11.2, 4.18, 6.3),
+      makeBox(0.85, 0.18, 1.9, 13.4, 4.18, 6.3),
+      makeBox(0.45, 0.34, 0.45, 12.3, 4.24, 6.1),
+    ],
+    cedarMat
+  );
+  addStaticMesh(
+    upperFloorGroup,
+    [
+      makeBox(0.78, 0.14, 1.75, 11.2, 4.34, 6.3),
+      makeBox(0.78, 0.14, 1.75, 13.4, 4.34, 6.3),
+    ],
+    linenCushionMat
+  );
+
+  // Upper Floor Hollow Exterior Warm Ivory Plaster Walls with Recessed Windows
   const upperPlasterWalls: THREE.BufferGeometry[] = [];
+  const upperFeatureStones: THREE.BufferGeometry[] = [];
   const upperWallMullions: THREE.BufferGeometry[] = [];
   const upperWallPanes: THREE.BufferGeometry[] = [];
 
@@ -977,7 +1129,9 @@ export function buildPavilionModel(
     -14.2,
     -8.4,
     0.93,
-    3.03
+    3.03,
+    -1,
+    upperPlasterWalls
   );
   // Central Foyer Double-Height Atrium Clerestory Window (X: -6.3..+6.3, Z = -11.58)
   addWindowWallX(
@@ -990,10 +1144,11 @@ export function buildPavilionModel(
     4.02,
     3.42,
     0.34,
-    -2.6,
-    2.6,
+    -2.8,
+    2.8,
     0.23,
-    3.13
+    3.13,
+    -1
   );
   // Upper East Guest Suite North Window
   addWindowWallX(
@@ -1009,8 +1164,17 @@ export function buildPavilionModel(
     8.4,
     13.8,
     0.73,
-    3.03
+    3.03,
+    -1,
+    upperPlasterWalls
   );
+
+  // Architectural Facade Depth: Projecting Feature Stone Atrium Blades flanking Central Window
+  upperFeatureStones.push(makeBox(0.68, 3.44, 0.56, -6.3, 5.73, -11.72));
+  upperFeatureStones.push(makeBox(0.68, 3.44, 0.56, 6.3, 5.73, -11.72));
+  // Architectural Stone Frame Blades at Courtyard Wings
+  upperFeatureStones.push(makeBox(0.54, 3.44, 0.62, -9.6, 5.73, -5.0));
+  upperFeatureStones.push(makeBox(0.54, 3.44, 0.62, 9.6, 5.73, -5.0));
 
   // North-West & North-East Courtyard-Facing Upper Walls (Z = -5.0)
   addWindowWallX(
@@ -1026,7 +1190,8 @@ export function buildPavilionModel(
     -11.2,
     -7.0,
     0.08,
-    3.13
+    3.13,
+    1
   );
   addWindowWallX(
     upperPlasterWalls,
@@ -1041,7 +1206,8 @@ export function buildPavilionModel(
     7.0,
     11.2,
     0.08,
-    3.13
+    3.13,
+    1
   );
 
   // West Wing Upper Outer Plaster Wall (X = -15.32, Z: -11.7..+9.2)
@@ -1058,7 +1224,9 @@ export function buildPavilionModel(
     -10.2,
     -7.2,
     1.13,
-    2.93
+    2.93,
+    -1,
+    upperPlasterWalls
   );
   addWindowWallZ(
     upperPlasterWalls,
@@ -1073,7 +1241,9 @@ export function buildPavilionModel(
     -0.5,
     5.2,
     0.88,
-    2.98
+    2.98,
+    -1,
+    upperPlasterWalls
   );
   // West Wing Upper South Wall (Z = +9.02, X: -15.5..-11.5)
   addWindowWallX(
@@ -1089,7 +1259,8 @@ export function buildPavilionModel(
     -14.4,
     -12.2,
     0.18,
-    3.08
+    3.08,
+    1
   );
 
   // East Wing Upper Outer Plaster Wall (X = +15.32, Z: -11.7..+4.2)
@@ -1106,7 +1277,9 @@ export function buildPavilionModel(
     -10.2,
     -6.8,
     0.83,
-    2.88
+    2.88,
+    1,
+    upperPlasterWalls
   );
   addWindowWallZ(
     upperPlasterWalls,
@@ -1121,7 +1294,9 @@ export function buildPavilionModel(
     -2.2,
     1.8,
     1.13,
-    2.83
+    2.83,
+    1,
+    upperPlasterWalls
   );
   // East Upper Suite South Terrace Glazed Wall (Z = +4.05, X: +11.4..+15.5)
   addWindowWallX(
@@ -1137,13 +1312,16 @@ export function buildPavilionModel(
     11.9,
     14.7,
     0.08,
-    2.98
+    2.98,
+    1
   );
 
-  // Upper Chimney Stack continuation
-  upperPlasterWalls.push(makeBox(1.4, 4.4, 1.4, -14.8, 6.2, -5.6));
+  // Upper Chimney Stack continuation in Split-Face Natural Stone + Bronze Flue Cap
+  upperFeatureStones.push(makeBox(1.5, 4.5, 1.5, -14.8, 6.25, -5.6));
+  upperWallMullions.push(makeBox(1.62, 0.14, 1.62, -14.8, 8.55, -5.6));
 
   addStaticMesh(upperFloorGroup, upperPlasterWalls, plasterMat);
+  addStaticMesh(upperFloorGroup, upperFeatureStones, featureStoneMat);
   addStaticMesh(upperFloorGroup, upperWallMullions, bronzeMat);
   addStaticMesh(upperFloorGroup, upperWallPanes, glassMat, false, false);
 
@@ -1167,27 +1345,39 @@ export function buildPavilionModel(
   registerExplode(upperFloorGroup, [0, 10.6, 0]);
 
   // ============================================================================
-  // 6. ROOF SECTIONS (North, West, East Cantilever Roofs + Cedar Soffits + Coves)
+  // 6. ROOF SECTIONS (Stepped Fascia Overhangs, Walnut Soffits & Outrigger Ribs)
   // ============================================================================
   const roofNorthGroup = new THREE.Group();
   roofNorthGroup.name = 'roof-north-section';
   addStaticMesh(
     roofNorthGroup,
     [
-      makeBox(32.8, 0.36, 9.6, 0.0, 7.63, -8.3),
-      makeBox(32.8, 0.28, 0.28, 0.0, 7.92, -3.65),
-      makeBox(32.8, 0.28, 0.28, 0.0, 7.92, -12.95),
+      makeBox(33.2, 0.34, 9.9, 0.0, 7.63, -8.3),
+      makeBox(33.2, 0.28, 0.3, 0.0, 7.92, -3.5),
+      makeBox(33.2, 0.28, 0.3, 0.0, 7.92, -13.1),
     ],
     plasterMat
   );
-  addStaticMesh(roofNorthGroup, [makeBox(32.2, 0.06, 9.1, 0.0, 7.42, -8.3)], cedarMat, false, true);
-  addStaticMesh(roofNorthGroup, [makeBox(32.86, 0.14, 9.66, 0.0, 7.78, -8.3)], bronzeMat);
-  // Continuous Evening Architectural Soffit Light Coves (Courtyard & Arrival overhangs)
+  addStaticMesh(
+    roofNorthGroup,
+    [makeBox(32.6, 0.06, 9.3, 0.0, 7.43, -8.3)],
+    walnutMat,
+    false,
+    true
+  );
+  const northRoofBronze: THREE.BufferGeometry[] = [
+    makeBox(33.3, 0.14, 9.98, 0.0, 7.79, -8.3),
+  ];
+  for (let x = -14.0; x <= 14.1; x += 4.0) {
+    northRoofBronze.push(makeBox(0.1, 0.08, 1.3, x, 7.41, -4.15));
+    northRoofBronze.push(makeBox(0.1, 0.08, 1.3, x, 7.41, -12.45));
+  }
+  addStaticMesh(roofNorthGroup, northRoofBronze, bronzeMat);
   addStaticMesh(
     roofNorthGroup,
     [
-      makeBox(31.2, 0.04, 0.1, 0.0, 7.39, -4.15),
-      makeBox(31.2, 0.04, 0.1, 0.0, 7.39, -12.45),
+      makeBox(31.6, 0.04, 0.1, 0.0, 7.39, -4.05),
+      makeBox(31.6, 0.04, 0.1, 0.0, 7.39, -12.55),
     ],
     soffitLightMat,
     false,
@@ -1202,16 +1392,28 @@ export function buildPavilionModel(
   addStaticMesh(
     roofWestGroup,
     [
-      makeBox(7.2, 0.36, 15.8, -12.6, 7.63, 2.2),
-      makeBox(0.28, 0.28, 15.8, -16.05, 7.92, 2.2),
+      makeBox(7.5, 0.34, 16.0, -12.6, 7.63, 2.2),
+      makeBox(0.3, 0.28, 16.0, -16.2, 7.92, 2.2),
     ],
     plasterMat
   );
-  addStaticMesh(roofWestGroup, [makeBox(6.7, 0.06, 15.2, -12.6, 7.42, 2.2)], cedarMat, false, true);
-  addStaticMesh(roofWestGroup, [makeBox(7.26, 0.14, 15.86, -12.6, 7.78, 2.2)], bronzeMat);
   addStaticMesh(
     roofWestGroup,
-    [makeBox(0.1, 0.04, 14.4, -9.45, 7.39, 2.2)],
+    [makeBox(6.9, 0.06, 15.4, -12.6, 7.43, 2.2)],
+    walnutMat,
+    false,
+    true
+  );
+  const westRoofBronze: THREE.BufferGeometry[] = [
+    makeBox(7.58, 0.14, 16.08, -12.6, 7.79, 2.2),
+  ];
+  for (let z = -3.0; z <= 8.5; z += 3.8) {
+    westRoofBronze.push(makeBox(1.3, 0.08, 0.1, -9.45, 7.41, z));
+  }
+  addStaticMesh(roofWestGroup, westRoofBronze, bronzeMat);
+  addStaticMesh(
+    roofWestGroup,
+    [makeBox(0.1, 0.04, 14.6, -9.35, 7.39, 2.2)],
     soffitLightMat,
     false,
     false
@@ -1225,13 +1427,23 @@ export function buildPavilionModel(
   addStaticMesh(
     roofEastGroup,
     [
-      makeBox(6.8, 0.34, 10.4, 12.5, 7.45, -0.3),
-      makeBox(0.28, 0.28, 10.4, 15.75, 7.72, -0.3),
+      makeBox(7.1, 0.34, 10.6, 12.5, 7.45, -0.3),
+      makeBox(0.3, 0.28, 10.6, 15.9, 7.72, -0.3),
     ],
     plasterMat
   );
-  addStaticMesh(roofEastGroup, [makeBox(6.3, 0.06, 9.8, 12.5, 7.25, -0.3)], cedarMat, false, true);
-  addStaticMesh(roofEastGroup, [makeBox(6.86, 0.14, 10.46, 12.5, 7.6, -0.3)], bronzeMat);
+  addStaticMesh(
+    roofEastGroup,
+    [makeBox(6.5, 0.06, 10.0, 12.5, 7.25, -0.3)],
+    walnutMat,
+    false,
+    true
+  );
+  addStaticMesh(
+    roofEastGroup,
+    [makeBox(7.18, 0.14, 10.68, 12.5, 7.6, -0.3)],
+    bronzeMat
+  );
   // East Pergola Timber Louvers + Evening Pergola Cove
   const pergolaCedar: THREE.BufferGeometry[] = [];
   for (let z = 4.5; z <= 8.2; z += 0.58) {
@@ -1242,7 +1454,7 @@ export function buildPavilionModel(
   addStaticMesh(
     roofEastGroup,
     [
-      makeBox(0.1, 0.04, 9.2, 9.45, 7.22, -0.3),
+      makeBox(0.1, 0.04, 9.4, 9.35, 7.22, -0.3),
       makeBox(0.08, 0.04, 4.0, 9.65, 6.82, 6.3),
     ],
     soffitLightMat,
@@ -1254,44 +1466,79 @@ export function buildPavilionModel(
   registerExplode(roofEastGroup, [2.8, 17.0, 1.0]);
 
   // ============================================================================
-  // 7. EXTERIOR FACADE ELEMENTS (Separate Horizontally in Exploded View!)
+  // 7. EXTERIOR FACADE ELEMENTS (Depth, Pivot Door, Stone Piers & Balustrades)
   // ============================================================================
 
-  // -- A. North Arrival Facade: Entry Glass, Porte-Cochère Canopy & Triple Moroccan Arch --
+  // -- A. North Arrival Facade: Entry Glass, Porte-Cochère Canopy, Pivot Door & Stone Piers --
   const facadeNorthGroup = new THREE.Group();
   facadeNorthGroup.name = 'facade-north-entry';
 
-  const northEntryArcade = createMoroccanArcadeGeometry(3, 4.1, 3.85, 0.5, 2.9, 2.25, 3.4);
+  const northEntryArcade = createMoroccanArcadeGeometry(3, 4.1, 3.85, 0.52, 2.9, 2.25, 3.4);
   northEntryArcade.translate(0, 0, -11.9);
   addStaticMesh(
     facadeNorthGroup,
     [
       northEntryArcade,
-      makeBox(0.85, 3.85, 0.85, -4.9, 1.925, -16.1),
-      makeBox(0.85, 3.85, 0.85, 4.9, 1.925, -16.1),
+      makeBox(5.2, 0.12, 1.4, 0.0, 0.06, -12.0), // Welcoming entry threshold step
     ],
     limestoneMat
   );
-  addStaticMesh(facadeNorthGroup, [makeBox(11.4, 0.32, 5.2, 0.0, 3.86, -14.5)], plasterMat);
-  addStaticMesh(facadeNorthGroup, [makeBox(10.8, 0.06, 4.8, 0.0, 3.68, -14.5)], cedarMat, false, true);
-  // Porte-Cochère Recessed Soffit Strip Lights
+  // Split-Face Natural Stone Porte-Cochère Piers
   addStaticMesh(
     facadeNorthGroup,
     [
-      makeBox(10.2, 0.04, 0.1, 0.0, 3.64, -16.6),
-      makeBox(10.2, 0.04, 0.1, 0.0, 3.64, -12.4),
+      makeBox(0.92, 3.85, 0.92, -4.9, 1.925, -16.1),
+      makeBox(0.92, 3.85, 0.92, 4.9, 1.925, -16.1),
+    ],
+    featureStoneMat
+  );
+  addStaticMesh(facadeNorthGroup, [makeBox(11.8, 0.34, 5.4, 0.0, 3.86, -14.5)], plasterMat);
+  addStaticMesh(
+    facadeNorthGroup,
+    [makeBox(11.1, 0.06, 4.9, 0.0, 3.67, -14.5)],
+    walnutMat,
+    false,
+    true
+  );
+  addStaticMesh(
+    facadeNorthGroup,
+    [
+      makeBox(10.2, 0.04, 0.1, 0.0, 3.63, -16.65),
+      makeBox(10.2, 0.04, 0.1, 0.0, 3.63, -12.35),
     ],
     soffitLightMat,
     false,
     false
   );
 
-  const northGlazingMullions: THREE.BufferGeometry[] = [];
+  // Grand Walnut Pivot Front Entrance Door + Tall Bronze Portal Frame
+  const northGlazingMullions: THREE.BufferGeometry[] = [
+    makeBox(11.86, 0.12, 5.46, 0.0, 4.02, -14.5), // Canopy dark bronze coping trim
+    makeBox(1.0, 0.12, 1.0, -4.9, 0.06, -16.1), // Pier base bronze collar
+    makeBox(1.0, 0.12, 1.0, 4.9, 0.06, -16.1),
+    makeBox(0.14, 3.8, 0.22, -1.0, 1.9, -11.2), // Pivot portal left jamb
+    makeBox(0.14, 3.8, 0.22, 1.0, 1.9, -11.2), // Pivot portal right jamb
+    makeBox(2.14, 0.14, 0.22, 0.0, 3.74, -11.2), // Pivot portal transom header
+    makeBox(0.05, 1.8, 0.16, 0.62, 1.55, -11.2), // Vertical architectural door handle
+  ];
   for (let x = -6.4; x <= 6.45; x += 2.13) {
-    northGlazingMullions.push(makeBox(0.09, 3.8, 0.14, x, 1.9, -11.2));
+    if (Math.abs(x) > 0.8) {
+      northGlazingMullions.push(makeBox(0.09, 3.8, 0.14, x, 1.9, -11.2));
+    }
   }
   addStaticMesh(facadeNorthGroup, northGlazingMullions, bronzeMat);
-  addStaticMesh(facadeNorthGroup, [makeBox(12.7, 3.68, 0.04, 0, 1.9, -11.2)], glassMat, false, false);
+  // Pivot Walnut Door Leaf at center (x: -0.92..+0.92) + flanking sidelight glass
+  addStaticMesh(facadeNorthGroup, [makeBox(1.86, 3.62, 0.09, 0.0, 1.85, -11.2)], walnutMat);
+  addStaticMesh(
+    facadeNorthGroup,
+    [
+      makeBox(5.35, 3.68, 0.04, -3.72, 1.9, -11.2),
+      makeBox(5.35, 3.68, 0.04, 3.72, 1.9, -11.2),
+    ],
+    glassMat,
+    false,
+    false
+  );
 
   root.add(facadeNorthGroup);
   registerHit('motor_court', facadeNorthGroup);
@@ -1302,12 +1549,18 @@ export function buildPavilionModel(
   facadeSouthGroup.name = 'facade-south-salon-glass';
   const southMullions: THREE.BufferGeometry[] = [];
   for (let x = -6.4; x <= 6.45; x += 2.13) {
-    southMullions.push(makeBox(0.09, 3.8, 0.14, x, 1.9, -5.4));
+    southMullions.push(makeBox(0.1, 3.8, 0.16, x, 1.9, -5.4));
   }
-  southMullions.push(makeBox(12.9, 0.12, 0.16, 0, 3.74, -5.4));
-  southMullions.push(makeBox(12.9, 0.08, 0.16, 0, 0.06, -5.4));
+  southMullions.push(makeBox(12.9, 0.12, 0.18, 0, 3.74, -5.4));
+  southMullions.push(makeBox(12.9, 0.08, 0.18, 0, 0.06, -5.4));
   addStaticMesh(facadeSouthGroup, southMullions, bronzeMat);
-  addStaticMesh(facadeSouthGroup, [makeBox(12.7, 3.68, 0.04, 0, 1.9, -5.4)], glassMat, false, false);
+  addStaticMesh(
+    facadeSouthGroup,
+    [makeBox(12.7, 3.68, 0.04, 0, 1.9, -5.4)],
+    glassMat,
+    false,
+    false
+  );
   root.add(facadeSouthGroup);
   registerHit('residence', facadeSouthGroup);
   registerExplode(facadeSouthGroup, [0, 3.8, 6.2]);
@@ -1318,12 +1571,16 @@ export function buildPavilionModel(
   const westArcadeGeo = createMoroccanArcadeGeometry(4, 3.3, 3.85, 0.56, 2.45, 2.15, 3.35);
   westArcadeGeo.rotateY(Math.PI / 2);
   westArcadeGeo.translate(-9.55, 0, 2.6);
-  addStaticMesh(facadeWestGroup, [westArcadeGeo], limestoneMat);
+  addStaticMesh(
+    facadeWestGroup,
+    [westArcadeGeo, makeBox(0.72, 0.1, 13.4, -9.55, 0.05, 2.6)],
+    limestoneMat
+  );
 
   const westMullions: THREE.BufferGeometry[] = [];
   for (let z = -3.8; z <= 8.2; z += 2.4) {
-    westMullions.push(makeBox(0.12, 3.75, 0.09, -12.05, 1.88, z));
-    westMullions.push(makeBox(0.12, 3.55, 0.09, -11.55, 5.62, z));
+    westMullions.push(makeBox(0.14, 3.75, 0.1, -12.05, 1.88, z));
+    westMullions.push(makeBox(0.14, 3.55, 0.1, -11.55, 5.62, z));
   }
   addStaticMesh(facadeWestGroup, westMullions, bronzeMat);
   addStaticMesh(
@@ -1346,8 +1603,13 @@ export function buildPavilionModel(
     true,
     true
   );
-  // Warm Ground Arcade Soffit Strip
-  addStaticMesh(facadeWestGroup, [makeBox(0.08, 0.04, 13.0, -9.85, 3.64, 2.4)], soffitLightMat, false, false);
+  addStaticMesh(
+    facadeWestGroup,
+    [makeBox(0.08, 0.04, 13.0, -9.85, 3.64, 2.4)],
+    soffitLightMat,
+    false,
+    false
+  );
 
   root.add(facadeWestGroup);
   registerHit('loggia_arches', facadeWestGroup);
@@ -1359,14 +1621,18 @@ export function buildPavilionModel(
   const eastArcadeGeo = createMoroccanArcadeGeometry(3, 3.6, 3.85, 0.56, 2.65, 2.15, 3.35);
   eastArcadeGeo.rotateY(Math.PI / 2);
   eastArcadeGeo.translate(9.55, 0, 1.4);
-  addStaticMesh(facadeEastGroup, [eastArcadeGeo], limestoneMat);
+  addStaticMesh(
+    facadeEastGroup,
+    [eastArcadeGeo, makeBox(0.72, 0.1, 11.0, 9.55, 0.05, 1.4)],
+    limestoneMat
+  );
 
   const eastMullions: THREE.BufferGeometry[] = [];
   for (let z = -3.8; z <= 7.0; z += 2.7) {
-    eastMullions.push(makeBox(0.12, 3.75, 0.09, 12.05, 1.88, z));
+    eastMullions.push(makeBox(0.14, 3.75, 0.1, 12.05, 1.88, z));
   }
   for (let z = -3.8; z <= 3.8; z += 2.5) {
-    eastMullions.push(makeBox(0.12, 3.4, 0.09, 11.35, 5.55, z));
+    eastMullions.push(makeBox(0.14, 3.4, 0.1, 11.35, 5.55, z));
   }
   addStaticMesh(facadeEastGroup, eastMullions, bronzeMat);
   addStaticMesh(
@@ -1379,33 +1645,63 @@ export function buildPavilionModel(
     false,
     false
   );
-  addStaticMesh(facadeEastGroup, [makeBox(0.05, 3.35, 3.1, 9.6, 5.65, -2.0)], mashrabiyaMat, true, true);
-  addStaticMesh(facadeEastGroup, [makeBox(0.08, 0.04, 11.2, 9.85, 3.64, 1.5)], soffitLightMat, false, false);
+  addStaticMesh(
+    facadeEastGroup,
+    [makeBox(0.05, 3.35, 3.1, 9.6, 5.65, -2.0)],
+    mashrabiyaMat,
+    true,
+    true
+  );
+  addStaticMesh(
+    facadeEastGroup,
+    [makeBox(0.08, 0.04, 11.2, 9.85, 3.64, 1.5)],
+    soffitLightMat,
+    false,
+    false
+  );
 
   root.add(facadeEastGroup);
   registerHit('loggia_arches', facadeEastGroup);
   registerExplode(facadeEastGroup, [8.2, 4.4, 0]);
 
-  // -- E. Central Upper Gallery Glass & Balcony Balustrades --
+  // -- E. Central Upper Gallery Glass & Architectural Balcony Balustrades --
   const facadeBalconyGroup = new THREE.Group();
   facadeBalconyGroup.name = 'facade-upper-balustrades';
   const balMullions: THREE.BufferGeometry[] = [];
   for (let x = -6.0; x <= 6.05; x += 2.0) {
-    balMullions.push(makeBox(0.08, 3.4, 0.12, x, 5.72, -7.45));
+    balMullions.push(makeBox(0.09, 3.4, 0.14, x, 5.72, -7.45));
   }
-  balMullions.push(makeBox(12.4, 0.05, 0.07, 0.0, 5.02, -4.72));
-  balMullions.push(makeBox(0.07, 0.05, 13.8, -9.45, 5.02, 2.2));
-  balMullions.push(makeBox(0.07, 0.05, 12.8, 9.45, 5.02, 1.8));
-  balMullions.push(makeBox(6.2, 0.05, 0.07, 12.4, 5.02, 8.2));
+  // Top bronze handrails & bottom structural base shoe channels
+  balMullions.push(makeBox(12.4, 0.055, 0.08, 0.0, 5.03, -4.72));
+  balMullions.push(makeBox(12.4, 0.08, 0.09, 0.0, 4.06, -4.72));
+  balMullions.push(makeBox(0.08, 0.055, 13.8, -9.45, 5.03, 2.2));
+  balMullions.push(makeBox(0.09, 0.08, 13.8, -9.45, 4.06, 2.2));
+  balMullions.push(makeBox(0.08, 0.055, 12.8, 9.45, 5.03, 1.8));
+  balMullions.push(makeBox(0.09, 0.08, 12.8, 9.45, 4.06, 1.8));
+  balMullions.push(makeBox(6.2, 0.055, 0.08, 12.4, 5.03, 8.2));
+  balMullions.push(makeBox(6.2, 0.08, 0.09, 12.4, 4.06, 8.2));
+  // Intermediate bronze balustrade stanchions
+  for (let x = -6.0; x <= 6.05; x += 2.0) {
+    balMullions.push(makeBox(0.045, 0.98, 0.06, x, 4.54, -4.72));
+  }
+  for (let z = -4.2; z <= 8.6; z += 2.56) {
+    balMullions.push(makeBox(0.06, 0.98, 0.045, -9.45, 4.54, z));
+  }
+  for (let z = -4.2; z <= 8.0; z += 2.44) {
+    balMullions.push(makeBox(0.06, 0.98, 0.045, 9.45, 4.54, z));
+  }
+  for (let x = 9.5; x <= 15.5; x += 2.0) {
+    balMullions.push(makeBox(0.045, 0.98, 0.06, x, 4.54, 8.2));
+  }
   addStaticMesh(facadeBalconyGroup, balMullions, bronzeMat);
   addStaticMesh(
     facadeBalconyGroup,
     [
       makeBox(12.0, 3.4, 0.04, 0, 5.72, -7.45),
-      makeBox(12.4, 1.0, 0.04, 0.0, 4.52, -4.72),
-      makeBox(0.04, 1.0, 13.8, -9.45, 4.52, 2.2),
-      makeBox(0.04, 1.0, 12.8, 9.45, 4.52, 1.8),
-      makeBox(6.2, 1.0, 0.04, 12.4, 4.52, 8.2),
+      makeBox(12.4, 0.96, 0.04, 0.0, 4.54, -4.72),
+      makeBox(0.04, 0.96, 13.8, -9.45, 4.54, 2.2),
+      makeBox(0.04, 0.96, 12.8, 9.45, 4.54, 1.8),
+      makeBox(6.2, 0.96, 0.04, 12.4, 4.54, 8.2),
     ],
     balconyGlassMat,
     false,
@@ -1446,9 +1742,9 @@ export function buildPavilionModel(
 
   // Warm Interior Lighting across all rooms & floors (moves cleanly with floors in Exploded View)
   const interiorPointLights = [
-    makePt(lowerFloorGroup, '#FFBD73', 0.0, 3.2, -8.3, 24, 1.45), // Foyer + Living Salon
+    makePt(lowerFloorGroup, '#FFBD73', 0.0, 4.0, -8.5, 25, 1.4), // Double-height Foyer + Living Salon
     makePt(lowerFloorGroup, '#FFB86A', -11.8, 2.9, -2.5, 22, 1.45), // Kitchen + Formal Dining
-    makePt(lowerFloorGroup, '#FFB86A', 11.8, 2.9, -2.5, 22, 1.45), // Ground Guest Bed + Study
+    makePt(lowerFloorGroup, '#FFB86A', 11.8, 2.9, -2.5, 22, 1.45), // Ground Guest Bed + Library/Study
     makePt(upperFloorGroup, '#FFC27E', -11.5, 6.2, -1.8, 22, 1.45), // Master Suite + Master Spa Bath
     makePt(upperFloorGroup, '#FFC27E', 9.2, 6.1, -5.5, 22, 1.45), // Upper Gallery + East Guest Suite
   ];

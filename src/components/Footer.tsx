@@ -1,5 +1,6 @@
 import React from 'react';
 import { SITE_CONTENT } from '../data/content';
+import { useGoatCounter } from '../hooks/useGoatCounter';
 
 interface FooterProps {
   onBackToTop: () => void;
@@ -7,6 +8,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onBackToTop }) => {
   const currentYear = new Date().getFullYear();
+  const { totalViews, status } = useGoatCounter();
 
   return (
     <footer className="bg-[#171C25] text-[#F2EEE5] border-t-2 border-[#794B55]/60 py-12 md:py-14">
@@ -35,9 +37,19 @@ export const Footer: React.FC<FooterProps> = ({ onBackToTop }) => {
           </div>
         </div>
 
-        <div className="pt-6 flex items-center justify-between gap-4 font-mono text-xs text-[#A6A888]">
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 font-mono text-xs text-[#A6A888]">
           <p className="tabular-nums">
             &copy; {currentYear} {SITE_CONTENT.owner.fullName}. All rights reserved.
+          </p>
+
+          <p className="tabular-nums flex items-center gap-2 text-[#A6A888]" aria-live="polite">
+            <span>Total page views</span>
+            <span aria-hidden="true" className="text-[#34475A]">
+              ·
+            </span>
+            <span className="text-[#D99F79]">
+              {status === 'ready' && totalViews !== null ? totalViews : '—'}
+            </span>
           </p>
         </div>
       </div>
