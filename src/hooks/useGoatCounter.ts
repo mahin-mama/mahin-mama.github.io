@@ -13,6 +13,7 @@ interface GoatCounterGlobal {
   no_events?: boolean;
   no_session?: boolean;
   allow_local?: boolean;
+  endpoint?: string;
   count?: (vars?: GoatCounterCountVars) => void;
 }
 
@@ -24,9 +25,9 @@ declare global {
 
 export type PageViewStatus = 'loading' | 'ready' | 'unavailable';
 
-const DEFAULT_GOATCOUNTER_CODE = 'mahin-mama';
+const DEFAULT_GOATCOUNTER_CODE = 'ibtisummahin';
 const SCRIPT_ID = 'goatcounter-analytics-script';
-const FETCH_TIMEOUT_MS = 6000;
+const FETCH_TIMEOUT_MS = 8000;
 
 let hasRecordedCurrentLoad = false;
 
@@ -57,7 +58,7 @@ function formatCountValue(rawCount: unknown): string | null {
 /**
  * Loads GoatCounter asynchronously without blocking render, records every page load
  * and reload (bypassing session deduplication via `no_session: true`), and fetches
- * the public total lifetime pageview count from GoatCounter's JSON counter endpoint.
+ * the public total lifetime pageview count from GoatCounter's `/counter/TOTAL.json` endpoint.
  */
 export function useGoatCounter(): {
   totalViews: string | null;
@@ -76,10 +77,7 @@ export function useGoatCounter(): {
     const baseUrl = `https://${siteCode}.goatcounter.com`;
     const allowLocal = import.meta.env.VITE_GOATCOUNTER_ALLOW_LOCAL === 'true';
 
-    // 1. Configure GoatCounter globally to count every pageview (no session deduplication)
     let cancelled = false;
-    let refreshTimerId: number | undefined;
-
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
@@ -88,7 +86,6 @@ export function useGoatCounter(): {
         const response = await fetch(`${baseUrl}/counter/TOTAL.json`, {
           method: 'GET',
           mode: 'cors',
-          cache: 'no-store',
           signal: controller.signal,
         });
 
@@ -109,7 +106,7 @@ export function useGoatCounter(): {
         }
       } catch {
         if (!cancelled) {
-          setStatus((prev) => (prev === 'ready' ? 'ready' : 'unavailable'));
+          setStatus('unavailable');
         }
       } finally {
         window.clearTimeout(timeoutId);
@@ -117,7 +114,7 @@ export function useGoatCounter(): {
     };
 
     const recordCurrentPageLoad = () => {
-      if (hasRecordedCurrentLoad) return;
+      if (cancelled || hasRecordedCurrentLoad) return;
       if (typeof window.goatcounter?.count === 'function') {
         hasRecordedCurrentLoad = true;
         window.goatcounter.count({
@@ -125,56 +122,52 @@ export function useGoatCounter(): {
           title: document.title,
           no_session: true,
         });
-        refreshTimerId = window.setTimeout(() => {
-          if (!cancelled) {
-            void loadTotalPageViews();
-          }
-        }, 450);
       }
     };
 
-    window.goatcounter = {
+    const goatcounterConfig: GoatCounterGlobal = {
       ...(window.goatcounter ?? {}),
       no_onload: true,
       no_events: true,
       no_session: true,
       allow_local: allowLocal,
+      endpoint: `${baseUrl}/count`,
     };
+    window.goatcounter = goatcounterConfig;
 
-    if (typeof window.goatcounter.count === 'function') {
+    let scriptElement = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+
+    if (typeof goatcounterConfig.count === 'function') {
       recordCurrentPageLoad();
-    } else if (!document.getElementById(SCRIPT_ID)) {
-      const script = document.createElement('script');
-      script.id = SCRIPT_ID;
-      script.src = 'https://gc.zgo.at/count.js';
-      script.async = true;
-      script.setAttribute('data-goatcounter', `${baseUrl}/count`);
-      script.setAttribute(
-        'data-goatcounter-settings',
-        JSON.stringify({
-          no_onload: true,
-          no_events: true,
-          no_session: true,
-          allow_local: allowLocal,
-        })
-      );
-      script.addEventListener('load', recordCurrentPageLoad, { once: true });
-      script.addEventListener('error', () => {
-        // Fail silently if blocked by browser privacy tools or offline
-      });
-      document.head.appendChild(script);
+    } else {
+      if (!scriptElement) {
+        scriptElement = document.createElement('script');
+        scriptElement.id = SCRIPT_ID;
+        scriptElement.src = 'https://gc.zgo.at/count.js';
+        scriptElement.async = true;
+        scriptElement.setAttribute('data-goatcounter', `${baseUrl}/count`);
+        scriptElement.setAttribute(
+          'data-goatcounter-settings',
+          JSON.stringify({
+            no_onload: true,
+            no_events: true,
+            allow_local: allowLocal,
+          })
+        );
+        document.head.appendChild(scriptElement);
+      }
+      scriptElement.addEventListener('load', recordCurrentPageLoad, { once: true });
     }
 
-    // 2. Asynchronously fetch public lifetime pageview total (no API key required)
     void loadTotalPageViews();
 
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
-      if (refreshTimerId !== undefined) {
-        window.clearTimeout(refreshTimerId);
-      }
       controller.abort();
+      if (scriptElement) {
+        scriptElement.removeEventListener('load', recordCurrentPageLoad);
+      }
     };
   }, []);
 

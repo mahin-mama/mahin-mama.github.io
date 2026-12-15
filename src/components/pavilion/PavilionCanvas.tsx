@@ -479,8 +479,13 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = React.memo(({
       pressedKeys.delete(e.code);
     };
 
+    const handleWindowBlur = () => {
+      pressedKeys.clear();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
 
     // Paced Render Loop (On-demand when static, paced with afterDraw on software WebGL)
     let rafId = 0;
@@ -681,7 +686,9 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = React.memo(({
     };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden && isVisibleRef.current) {
+      if (document.hidden) {
+        pressedKeys.clear();
+      } else if (isVisibleRef.current) {
         lastTime = performance.now();
         requestRender();
       }
@@ -788,6 +795,7 @@ export const PavilionCanvas: React.FC<PavilionCanvasProps> = React.memo(({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
       controls.removeEventListener('start', handleControlStart);
       controls.removeEventListener('change', handleControlChange);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);

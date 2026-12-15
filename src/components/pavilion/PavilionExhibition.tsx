@@ -157,21 +157,42 @@ export const PavilionExhibition: React.FC = () => {
 
   const isExploded = explodeTarget > 0.05;
 
-  const handleSelectView = useCallback((viewId: MansionCameraPresetId) => {
-    const preset = MANSION_CAMERA_PRESETS.find((p) => p.id === viewId);
-    if (!preset) return;
-    setActiveView(viewId);
-    if (viewId === 'interior') {
-      setActiveRoom('foyer');
-      setExplodeTarget(0);
-      setRotationDeg(0);
-    }
-    setCameraRequest((prev) => ({
-      position: preset.position,
-      target: preset.target,
-      seq: prev.seq + 1,
-    }));
-  }, []);
+  const rotatePointY = useCallback(
+    (point: [number, number, number], deg: number): [number, number, number] => {
+      if (deg === 0) return point;
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const [x, y, z] = point;
+      return [x * cos + z * sin, y, -x * sin + z * cos];
+    },
+    []
+  );
+
+  const handleSelectView = useCallback(
+    (viewId: MansionCameraPresetId) => {
+      const preset = MANSION_CAMERA_PRESETS.find((p) => p.id === viewId);
+      if (!preset) return;
+      setActiveView(viewId);
+      if (viewId === 'interior') {
+        setActiveRoom('foyer');
+        setExplodeTarget(0);
+        setRotationDeg(0);
+        setCameraRequest((prev) => ({
+          position: preset.position,
+          target: preset.target,
+          seq: prev.seq + 1,
+        }));
+        return;
+      }
+      setCameraRequest((prev) => ({
+        position: rotatePointY(preset.position, rotationDeg),
+        target: rotatePointY(preset.target, rotationDeg),
+        seq: prev.seq + 1,
+      }));
+    },
+    [rotatePointY, rotationDeg]
+  );
 
   const handleSelectInteriorRoom = useCallback((roomId: InteriorRoomId) => {
     const room = INTERIOR_ROOM_PRESETS.find((r) => r.id === roomId);
@@ -188,31 +209,26 @@ export const PavilionExhibition: React.FC = () => {
   }, []);
 
   const handleToggleExplode = useCallback(() => {
-    setExplodeTarget((prev) => {
-      const next = prev > 0.5 ? 0 : 1;
-      if (next === 1 && activeView === 'interior') {
+    const next = explodeTarget > 0.5 ? 0 : 1;
+    setExplodeTarget(next);
+
+    if (next === 1 && (activeView === 'interior' || activeView === 'aerial')) {
+      if (activeView === 'interior') {
         setActiveView('aerial');
-        setCameraRequest((camPrev) => ({
-          position: [33.5, 24.5, 36.5],
-          target: [0.0, 6.5, -1.5],
-          seq: camPrev.seq + 1,
-        }));
-      } else if (next === 1 && activeView === 'aerial') {
-        setCameraRequest((camPrev) => ({
-          position: [33.5, 24.5, 36.5],
-          target: [0.0, 6.5, -1.5],
-          seq: camPrev.seq + 1,
-        }));
-      } else if (next === 0 && activeView === 'aerial') {
-        setCameraRequest((camPrev) => ({
-          position: MANSION_CAMERA_PRESETS[0].position,
-          target: MANSION_CAMERA_PRESETS[0].target,
-          seq: camPrev.seq + 1,
-        }));
       }
-      return next;
-    });
-  }, [activeView]);
+      setCameraRequest((camPrev) => ({
+        position: rotatePointY([33.5, 24.5, 36.5], rotationDeg),
+        target: rotatePointY([0.0, 6.5, -1.5], rotationDeg),
+        seq: camPrev.seq + 1,
+      }));
+    } else if (next === 0 && activeView === 'aerial') {
+      setCameraRequest((camPrev) => ({
+        position: rotatePointY(MANSION_CAMERA_PRESETS[0].position, rotationDeg),
+        target: rotatePointY(MANSION_CAMERA_PRESETS[0].target, rotationDeg),
+        seq: camPrev.seq + 1,
+      }));
+    }
+  }, [activeView, explodeTarget, rotatePointY, rotationDeg]);
 
   const handleResetView = useCallback(() => {
     setExplodeTarget(0);
@@ -224,15 +240,18 @@ export const PavilionExhibition: React.FC = () => {
     }));
   }, [currentPreset]);
 
-  const handleFocusZoneCamera = useCallback((zoneId: PavilionLayerId) => {
-    const zone = MANSION_ZONES.find((z) => z.id === zoneId);
-    if (!zone) return;
-    setCameraRequest((prev) => ({
-      position: zone.cameraView.position,
-      target: zone.cameraView.target,
-      seq: prev.seq + 1,
-    }));
-  }, []);
+  const handleFocusZoneCamera = useCallback(
+    (zoneId: PavilionLayerId) => {
+      const zone = MANSION_ZONES.find((z) => z.id === zoneId);
+      if (!zone) return;
+      setCameraRequest((prev) => ({
+        position: rotatePointY(zone.cameraView.position, rotationDeg),
+        target: rotatePointY(zone.cameraView.target, rotationDeg),
+        seq: prev.seq + 1,
+      }));
+    },
+    [rotatePointY, rotationDeg]
+  );
 
   const handleTogglePoolRipples = useCallback(() => {
     setPoolRipplesActive((prev) => !prev);

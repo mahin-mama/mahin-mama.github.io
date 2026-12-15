@@ -40,6 +40,12 @@ function mergeSafe(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return merged;
 }
 
+function mergeAndDispose(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const merged = mergeSafe(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
 function hash2d(x: number, z: number): number {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
   return s - Math.floor(s);
@@ -275,7 +281,7 @@ export function buildMansionLandscape(
   // 5. Level-of-Detail (THREE.LOD) Hero Specimen Olive & Cypress Trees Around Courtyard & Motor Court
   // High (0-32m): Sculpted trunk + multi-branch crown; Medium (32-62m): Simplified crown; Low (>62m): Billboard silhouette
   const oliveTrunkHi = trackGeo(
-    mergeSafe([
+    mergeAndDispose([
       (() => {
         const g = new THREE.CylinderGeometry(0.18, 0.34, 2.2, 8);
         g.translate(0, 1.1, 0);
@@ -296,7 +302,7 @@ export function buildMansionLandscape(
     ])
   );
   const oliveCanopyHi = trackGeo(
-    mergeSafe([
+    mergeAndDispose([
       (() => {
         const g = new THREE.IcosahedronGeometry(1.45, 1);
         g.scale(1.25, 0.72, 1.15);
@@ -334,7 +340,7 @@ export function buildMansionLandscape(
   );
 
   const cypressHiGeo = trackGeo(
-    mergeSafe([
+    mergeAndDispose([
       (() => {
         const g = new THREE.ConeGeometry(0.92, 6.2, 8);
         g.translate(0, 4.2, 0);

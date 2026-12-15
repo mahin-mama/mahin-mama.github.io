@@ -37,6 +37,7 @@ jobs:
       - name: Build for GitHub Pages
         env:
           VITE_BASE_PATH: /
+          VITE_GOATCOUNTER_CODE: ibtisummahin
         run: npm run build
 
       - name: Setup Pages

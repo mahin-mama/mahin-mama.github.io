@@ -16,8 +16,17 @@ const CHANNEL_ACCENT: Record<string, string> = {
 
 export const Contact: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activePlaceholderId, setActivePlaceholderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,7 +97,11 @@ export const Contact: React.FC = () => {
 
     if (succeeded) {
       setCopiedId(id);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
         setCopiedId((prev) => (prev === id ? null : prev));
       }, 2200);
     }

@@ -48,7 +48,11 @@ export const Footer: React.FC<FooterProps> = ({ onBackToTop }) => {
               ·
             </span>
             <span className="text-[#D99F79]">
-              {status === 'ready' && totalViews !== null ? totalViews : '—'}
+              {status === 'ready' && totalViews !== null
+                ? totalViews
+                : status === 'loading'
+                  ? '…'
+                  : '—'}
             </span>
           </p>
         </div>
